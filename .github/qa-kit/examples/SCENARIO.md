@@ -2,7 +2,7 @@
 
 An example specification for practice. All names and requirements are fictional. Use the same sequence with your approved ticket and real paths. The code excerpts target an existing application and omit its domain implementation. They are not standalone test projects.
 
-## R1 and R2
+## R1 quantity limits and R2 stale saves
 
 A draft has a unique ID, integer quantity 1–100 and a numeric version. Two authorized editors both read quantity 10 at version 7. The first saves 11. A second save of 12 using version 7 must be rejected. The first update persists at version 8. Only one accepted-save event exists. The second editor must see a conflict and keep the unsaved 12. No automatic overwrite.
 
@@ -31,3 +31,30 @@ An ordered stale write is deterministic. It does not establish transaction safet
 ### Second example for an existing defect
 
 A dashboard keeps showing results from an old filter when responses arrive out of order. Confirm the requirement that the latest selected filter wins. Ask `qa-angular` to use `/qa-http` and trigger A, then B. If the app cancels A, prove cancellation and flush B. Otherwise flush B then A and assert only B remains visible. Do not flush a cancelled request. Ask `qa-planner` for `/qa-regression` on shared search consumers. If the backend only returns the requested filter correctly and the defect is entirely client-side, add no redundant backend case. Request an API check if query binding or filtering is also changing.
+
+## One test-first cycle
+
+Assume R1 requires accepting 100 and the approved public function is `isValidQuantity`. This example uses the public export from [the disposable Vitest fixture](VITEST.md). For practice, start with the faulty `< 100` variant in that fixture only. Select `qa-angular` and attach the actual module path and local test target.
+
+```text
+/qa-tdd Write only the R1 boundary test for exactly 100. The current defect rejects 100. Run only this case in the approved isolated Vitest target, then hand the result to the developer. No product edits.
+```
+
+```ts
+import { expect, it } from 'vitest';
+import { isValidQuantity } from './demo';
+
+it('DRAFT_LIMIT_01 accepts the maximum quantity', () => {
+  expect(isValidQuantity(100)).toBe(true);
+});
+```
+
+The following results are illustrative. Record the actual revisions, commands and outputs from your project.
+
+| Stage | Evidence | Decision |
+|---|---|---|
+| Faulty revision | One selected case. Expected true, received false at the boundary assertion. | Send the case to the developer. Keep the expectation unchanged. |
+| Fixed revision | Same case and input pass on the first attempt. | Run related cases, then consider 101 as the next independent risk. |
+| Alternative outcome | The module fails to import, or the filter selects zero cases. | Correct setup or discovery. The rule is still untested. |
+
+A regression test for the upper bound can pass while fractions are accepted. Use [Vitest examples](VITEST.md) to plan additional partitions. For a defect in server persistence, move the same cycle to the [API boundary](DOTNET.md).

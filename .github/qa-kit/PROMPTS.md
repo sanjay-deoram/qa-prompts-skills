@@ -1,189 +1,170 @@
-# Copilot role and prompt library
+# Choose a role and copy a prompt
 
-Choose an agent from the picker, then send one slash command with the feature and evidence. These are explicit skills. A slash command does not select an agent or restrict permissions. Inspect the available tools before starting. Attach approved requirements, source paths, project profile and sanitized results to fresh chats. Replace draft examples with your own feature. Do not paste customer data or secrets.
+Select the agent in VS Code Copilot, check its tools, then send one slash command. The command loads a skill into the current chat. It does not select a role or grant permissions. A **plan** requests read-only guidance. **Implement** authorizes only the specified test assets. State separately whether an isolated run is approved.
 
-## Roles
+Attach the reviewed requirement, relevant source or diff, target project and any approved [provider reference](SOURCES.md). Replace the fictional draft examples with local facts. In a new chat include decisions from the previous step. Use sanitized evidence only.
 
-| Agent | Responsibility | Requested tools |
+| Select this role | Start with | Requested tools |
 |---|---|---|
-| [qa-planner](../agents/qa-planner.agent.md) | Read-only QA lead for repository onboarding, architecture, test design, regression and data planning. | Read and search |
-| [qa-angular](../agents/qa-angular.agent.md) | Angular and TypeScript engineer for Vitest, TestBed, router, forms and HTTP boundary tests. | Read, search, edit and local execution |
-| [qa-dotnet](../agents/qa-dotnet.agent.md) | C# and xUnit engineer for domain logic, ASP.NET Core integration and persistence tests. | Read, search, edit and local execution |
-| [qa-browser](../agents/qa-browser.agent.md) | Playwright TypeScript engineer for browser integration, fixtures and critical journeys. | Read, search, edit and local execution |
-| [qa-reviewer](../agents/qa-reviewer.agent.md) | Independent read-only test reviewer and failure investigator for critical changes. | Read and search |
-| [qa-ci](../agents/qa-ci.agent.md) | GitHub Actions QA engineer for test-only PR checks and protected QA regression templates. | Read, search and edit |
+| [qa-planner](../agents/qa-planner.agent.md) | Audit a repo, plan a requirement, compare contracts, design fixtures, assess a change or check readiness | Read, search |
+| [qa-angular](../agents/qa-angular.agent.md) | Pure TypeScript, Angular views and HTTP consumers | Read, search, edit, execute |
+| [qa-dotnet](../agents/qa-dotnet.agent.md) | C# rules, API and database integration | Read, search, edit, execute |
+| [qa-browser](../agents/qa-browser.agent.md) | Microsoft CLI exploration or Playwright Test automation | Read, search, edit, execute |
+| [qa-reviewer](../agents/qa-reviewer.agent.md) | Independent review or failure investigation | Read, search |
+| [qa-ci](../agents/qa-ci.agent.md) | GitHub Actions design or inert templates | Read, search, edit |
 
-## Decision guide
-
-| Situation | Start here | Follow with |
-|---|---|---|
-| No QA setup | qa-planner /qa-audit | /qa-plan and one /qa-bootstrap per missing target |
-| Ticket | qa-planner /qa-plan | /qa-contract, /qa-fixtures, layer-specific skills |
-| PR | qa-planner /qa-regression with attached diff | qa-reviewer /qa-review with initial run evidence |
-| Intermittent failure | qa-reviewer /qa-triage | One isolated reproduction and a separate reviewed fix |
-| Shared QA | qa-planner /qa-environment | qa-ci /qa-ci, only after external protections |
-| Framework decision | qa-planner /qa-fixtures | Select the appropriate implementer, limit edits to one layer |
-
-## Copy-ready requests
-
-Each command opens a procedural prompt. If command discovery is unavailable, use the linked skill text with the same role and attach [the operating rules](RULES.md). When starting a new chat, provide the previous approved decisions. No automatic handoff is assumed.
+## Understand the change with qa-planner
 
 ### [qa-audit](../skills/qa-audit/SKILL.md) · qa-planner
 
-Assess an existing Angular and C# monorepo for missing tests, infrastructure and risks. Use first in each repo.
-
 ```text
-/qa-audit Map the whole repo. Trace saving a draft. Show the first three test PRs, with paths and unverified assumptions.
+/qa-audit Trace saving a draft from the Angular route to storage. List each project, actual builder, runner, approved provider references and CI selection. Give paths, missing evidence and the smallest first three test changes. No commands.
 ```
 
 ### [qa-plan](../skills/qa-plan/SKILL.md) · qa-planner
 
-Design risk-based tests, edge cases and architecture for a feature or ticket.
-
 ```text
-/qa-plan Draft saves require the current version. A stale save returns 409 and must never overwrite the newer value. Include two editors.
-```
-
-### [qa-bootstrap](../skills/qa-bootstrap/SKILL.md) · qa-angular
-
-Introduce the minimum test harness for one Angular, Playwright or xUnit project in a brownfield repo.
-
-```text
-/qa-bootstrap angular portal — plan only. Locate the existing builder and propose one test without migrating the whole suite.
-```
-
-### [qa-angular](../skills/qa-angular/SKILL.md) · qa-angular
-
-Write Angular Vitest unit and TestBed component tests for forms, signals, routing and state.
-
-```text
-/qa-angular Implement tests for quantity limits 1 through 100 and a single pending submit in DraftEditor. Preserve the existing runner.
-```
-
-### [qa-http](../skills/qa-http/SKILL.md) · qa-angular
-
-Test Angular HttpClient, interceptors and component-service integration with controlled responses.
-
-```text
-/qa-http Implement DraftEditor plus the real client. Hold PUT open, return 409, assert preserved input and no automatic overwrite.
-```
-
-### [qa-xunit](../skills/qa-xunit/SKILL.md) · qa-dotnet
-
-Write C# xUnit unit tests for domain rules, handlers, collaborators and failure paths.
-
-```text
-/qa-xunit Implement a Theory for the inclusive quantity rule and a Fact proving a rejected draft cannot publish a saved event.
-```
-
-### [qa-api](../skills/qa-api/SKILL.md) · qa-dotnet
-
-Test C# API and persistence integration using xUnit, ASP.NET Core WebApplicationFactory and isolated provider fixtures when applicable.
-
-```text
-/qa-api Plan a two-editor stale PUT with WebApplicationFactory and the existing DB provider. Prove 409, surviving value and exactly one accepted save.
-```
-
-### [qa-fixtures](../skills/qa-fixtures/SKILL.md) · qa-planner
-
-Design mocks, factories, synthetic data ownership, worker isolation and cleanup across all layers.
-
-```text
-/qa-fixtures Design two independent editor accounts, draft factories and teardown for two parallel runs and one worker restart.
-```
-
-### [qa-browser](../skills/qa-browser/SKILL.md) · qa-browser
-
-Design or implement TypeScript Playwright local browser integration and real QA journeys, fixtures and smoke tests.
-
-```text
-/qa-browser real-qa — draft an offline two-editor regression spec. Editor B must keep the unsaved value and see a conflict. Do not contact QA.
+/qa-plan Two editors open v7. A saves 11, B submits 12 against v7. R2 requires a 409, 11 at v8, one accepted event and B's input retained. Map each risk to a public assertion, test ID, layer and owner. Separate a simultaneous race.
 ```
 
 ### [qa-contract](../skills/qa-contract/SKILL.md) · qa-planner
 
-Compare Angular request and error handling against C# endpoint contracts and mock data.
+```text
+/qa-contract Compare the Angular save client, approved API contract, C# response and mock. Check the version type, 409 status, version_conflict code and nullability. Show one mismatched example and the consumer and provider checks that would expose it.
+```
+
+### [qa-fixtures](../skills/qa-fixtures/SKILL.md) · qa-planner
 
 ```text
-/qa-contract Compare Angular save error handling with the C# conflict response and existing mocks. Check status, error code, version type and nullability.
+/qa-fixtures Design two independent editor accounts and draft factories. Show how two parallel runs, one worker restart and partial setup failure affect ownership, cleanup and leak detection.
 ```
 
 ### [qa-regression](../skills/qa-regression/SKILL.md) · qa-planner
 
-Perform read-only change impact analysis and choose smoke, regression and defect reproduction checks.
-
 ```text
-/qa-regression Review the attached base-to-head diff changing the shared version serializer. Include indirect consumers and required regression IDs.
+/qa-regression Review the attached base-to-head diff changing the shared version serializer. Map indirect consumers, deleted checks and required regression IDs. Separate predicted detection from supplied run evidence.
 ```
 
 ### [qa-environment](../skills/qa-environment/SKILL.md) · qa-planner
 
-Preflight a dedicated QA environment and protected GitHub Actions runner before any real E2E test.
+```text
+/qa-environment Review the sanitized readiness record. The UI revision matches but the API revision is unknown. Identify blocked work, the missing proof, who can supply it and what can continue locally. Do not contact the host.
+```
+
+## Start one test with the layer owner
+
+### [qa-bootstrap](../skills/qa-bootstrap/SKILL.md) · qa-angular, qa-dotnet or qa-browser
+
+Choose the role matching the first argument. Use a separate request for each target.
 
 ```text
-/qa-environment Review the attached sanitized QA checklist. The UI revision matches but the API revision is unknown. What can run?
+/qa-bootstrap angular portal — plan one test with the existing builder. Identify missing wiring, dependencies, discovery, verification and rollback. Preserve the current runner.
 ```
+
+```text
+/qa-bootstrap dotnet — inspect solution filters, central versions, SDK and platform. Plan one xUnit project and a real boundary test. Show solution and CI changes. Do not install packages.
+```
+
+```text
+/qa-bootstrap browser — plan a local Playwright Test project and a read-only navigation smoke spec with the locked runner. Identify setup hooks, target containment and browser prerequisites. Do not initialize agents.
+```
+
+### [qa-tdd](../skills/qa-tdd/SKILL.md) · qa-angular, qa-dotnet or qa-browser
+
+```text
+/qa-tdd Write one Vitest regression test for the public quantity rule. Exactly 100 is valid under R1. Use the approved local test target. Stop at the first meaningful failure and hand it to the developer.
+```
+
+After the developer provides a fix, use the same role and attach the original test, revision and first result.
+
+```text
+/qa-tdd Verify the supplied fix with the unchanged boundary test in the approved isolated target. Compare both revisions and inputs. If green, run related cases and identify what is still unproven.
+```
+
+## Frontend with qa-angular
+
+### [qa-vitest](../skills/qa-vitest/SKILL.md) · qa-angular
+
+```text
+/qa-vitest Implement tests for isValidQuantity. Only integers 1–100 are accepted. Prove both endpoints, both neighbours and a fraction. Use the current target and identify the cases that actually ran.
+```
+
+### [qa-angular](../skills/qa-angular/SKILL.md) · qa-angular
+
+```text
+/qa-angular Implement a TestBed case for DraftEditor. Invalid quantity shows feedback on blur. Correcting it to 1 enables Save. Use the real form, template and existing runner. State which browser behaviours remain unverified.
+```
+
+### [qa-http](../skills/qa-http/SKILL.md) · qa-angular
+
+```text
+/qa-http Implement tests for DraftEditor and its real client. Hold PUT open, try a second click, then return 409. Assert the wire payload, preserved input and no second write. Include a successful 200 control.
+```
+
+## Backend with qa-dotnet
+
+### [qa-xunit](../skills/qa-xunit/SKILL.md) · qa-dotnet
+
+```text
+/qa-xunit Implement a Theory for the inclusive quantity rule and a Fact proving a rejected draft cannot publish a saved event. Include an accepted control. Identify the installed xUnit major and matching runner command.
+```
+
+### [qa-api](../skills/qa-api/SKILL.md) · qa-dotnet
+
+```text
+/qa-api Plan a two-editor stale PUT with WebApplicationFactory and an isolated instance of the existing DB provider. Verify the first commit, 409, surviving value and one accepted event. Identify host startup risks before any execution.
+```
+
+## Browser work with qa-browser
+
+### [qa-explore](../skills/qa-explore/SKILL.md) · qa-browser
+
+Attach the approved loopback path, containment record and permitted actions. If unavailable, request a plan.
+
+```text
+/qa-explore Inspect the approved isolated draft fixture with playwright-cli. Identify Quantity and Save by role and name. Do not submit. Report observations and close your session.
+```
+
+### [qa-browser](../skills/qa-browser/SKILL.md) · qa-browser
+
+```text
+/qa-browser local-mocked — implement the documented keyboard flow after a 409. Prove the PUT payload, retained input and focus on Review conflict. Use the approved local build with no live API.
+```
+
+```text
+/qa-browser real-qa — draft an offline Playwright Test spec for two independent editors. B must retain the unsaved value and see a conflict. Verify the surviving state independently. Identify missing fixtures. Do not contact QA.
+```
+
+## CI and independent review
 
 ### [qa-ci](../skills/qa-ci/SKILL.md) · qa-ci
 
-Design test-only GitHub Actions checks for Angular, xUnit, Playwright and protected shared-QA regression.
-
 ```text
-/qa-ci Draft separate PR checks and a scheduled QA regression workflow. Map each lane to a verified command. Leave unresolved adapters inactive.
+/qa-ci Draft inert PR and protected regression templates. Map each project to a command verified by supplied evidence or mark it pending. Show how missing reports, empty suites, retries, stale builds and failed cleanup block success. Do not activate workflows.
 ```
 
 ### [qa-review](../skills/qa-review/SKILL.md) · qa-reviewer
 
-Independently challenge a test diff for false positives, coverage gaps, isolation and CI risks.
-
 ```text
-/qa-review Review this conflict test and CI diff. Could a server that returns 409 but still writes pass? Which check catches it?
+/qa-review Review the attached conflict test and CI diff against R2. Could a server that returns 409 but still writes pass? Identify the assertion that would catch it. Rank findings by impact and separate static predictions from demonstrated results.
 ```
 
 ### [qa-triage](../skills/qa-triage/SKILL.md) · qa-reviewer
 
-Investigate flaky tests, CI regressions, product defects and blocked environments without healing away failures.
-
 ```text
-/qa-triage The conflict check passed on retry in CI. Compare worker ownership with the initial failure. Give a local reproduction plan.
+/qa-triage The conflict check timed out first and passed on retry. Compare worker ownership, builds and request timing using the sanitized evidence. Rank hypotheses and give one safe local experiment. Do not edit, rerun or skip tests.
 ```
 
-## Additional copy-ready examples
+## Pass work between roles
 
-**qa-dotnet** for a missing project
-
-```text
-/qa-bootstrap dotnet — inspect the solution filters, central package management, runner and domain project. Plan an xUnit test project with one real boundary test. Show changes to solution discovery, no new packages yet.
-```
-
-**qa-browser** for an existing app
+Use this short record in a new chat. Attach [detailed evidence](templates/EVIDENCE.md) when a decision depends on execution.
 
 ```text
-/qa-bootstrap browser — implement only the approved local Playwright test config and a first read-only navigation smoke spec. Use the locked runner and local-only app, validate the page heading and the expected role-visible action. Do not change application code or contact QA.
+Requirement [ID and source revision]
+Behaviour [boundary, actor, expected and forbidden effects]
+Context [project, files, versions and approved provider guidance]
+Evidence [case ID, test revision, first outcome and reference]
+Handoff [open questions, blocked actions and next role]
 ```
 
-**qa-planner** for a policy change
-
-```text
-/qa-plan A user can edit their own draft only while it is open. A supervisor can read all drafts but cannot edit them. Build the role, ownership and state decision table. Cover the UI and server separately. Flag every assumption and missing transition rule.
-```
-
-**qa-angular** for UI state
-
-```text
-/qa-angular Implement a TestBed case proving the submit control stays disabled until required fields are valid. Confirm user-facing feedback after blur. Use the existing form validators and real template. State which browser behaviours remain unverified.
-```
-
-**qa-dotnet** for mock design
-
-```text
-/qa-xunit Implement an async test using the existing outbound notification seam. If validation rejects the command, no notification is queued. Include an accepted control so a disconnected fake cannot pass silently. Verify cancellation separately where specified.
-```
-
-**qa-ci** for an existing workflow
-
-```text
-/qa-ci Review CI only. Find cases where a successful job could run zero tests, skip a project, swallow a failure, use an old report or exercise a QA build unrelated to the PR. Show each observed path and a safe validation drill.
-```
-
-For a full sequence with code see [the worked change](examples/SCENARIO.md).
+Follow [the worked change](examples/SCENARIO.md) for a complete sequence.

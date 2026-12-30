@@ -1,33 +1,78 @@
 # C# and xUnit
 
-With `qa-dotnet` ask `/qa-xunit Implement boundary tests against the existing quantity policy. Use the installed xUnit major and test platform.` Then `/qa-api Design a contained two-editor stale save test. Identify actual persistence and outbound effects before creating the host.`
+Use `qa-dotnet` with the [draft requirements](SCENARIO.md). Replace the fictional types, namespace, paths and fixture with your project's equivalents. The kit supplies instructions and test excerpts. No application, database or test packages are installed.
 
-The [example contract](SCENARIO.md) uses an integer policy. Fractional JSON belongs in an API binding test. Verify your real type and accepted wire format.
+## 1. Check the domain rule
+
+`/qa-xunit Implement boundary tests for the inclusive quantity rule in the existing domain test project. Identify a defect each row detects and show the one matching test command. Do not run it yet.`
+
+An integer quantity from 1 through 100 is valid. The first and last rows catch acceptance just outside the range. The two inner rows catch accidental exclusive comparisons. Fractional JSON belongs in a separate binding test.
 
 ```csharp
 using Xunit;
 
-public sealed class QuantityPolicyTests
+namespace Drafts.Tests
 {
-    [Theory]
-    [InlineData(0, false)]
-    [InlineData(1, true)]
-    [InlineData(100, true)]
-    [InlineData(101, false)]
-    public void Allowed_AtBoundary_ReturnsExpected(int quantity, bool expected)
+    public sealed class QuantityPolicyTests
     {
-        Assert.Equal(expected, QuantityPolicy.Allowed(quantity));
+        [Theory]
+        [InlineData(0, false)]
+        [InlineData(1, true)]
+        [InlineData(100, true)]
+        [InlineData(101, false)]
+        public void Allowed_AtBoundary_ReturnsExpected(int quantity, bool expected)
+        {
+            bool allowed = QuantityPolicy.Allowed(quantity);
+
+            Assert.Equal(expected, allowed);
+        }
     }
 }
 ```
 
-## ASP.NET Core integration with a project-specific fixture
+## 2. Select one matching command
 
-This excerpt deliberately requires a reviewed `IsolatedDraftApi` fixture. Do not substitute a default unguarded application host. Use the actual application namespace. The helpers below describe the required test infrastructure, not library APIs.
+Use [`dotnet-test-runner`](https://github.com/dotnet/skills/tree/33c0c744b09ba5c8c0f73b0ec12cbedbc8806412/plugins/dotnet-test/skills/dotnet-test-runner) and the approved repository entry point. The [CLI mode](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-with-dotnet-test) determines argument placement. The platform and framework determine filter syntax.
 
-- `IsolatedDraftApi` owns a disposable database using the actual provider and an isolated WebApplicationFactory for the real entry point. Use the repository's xUnit lifecycle for initialization and disposal. Start dependencies, verify isolation, configure the host, apply migrations, then create clients. Ensure config is effective before application startup or background work. Reject unapproved endpoints. Keep real authorization policies. Replace unrelated external sinks with observable local fakes. Pin service images through the approved registry.
-- `CreateEditor` returns an independently authenticated HttpClient with redirects disabled. Test identities represent distinct synthetic editors in one test tenant. Test-only identities do not verify a live sign-in provider.
-- `NewDraftAsync` returns an IAsyncDisposable, owned, uniquely keyed record with a relative Path and no preexisting save events. Dispose deletes only owned data, including on failure. `ReadFreshAsync` uses a new scope and reads the stored values and committed accepted-save outbox rows for that ID. Do not count unrelated audit events.
+- Read the working directory's applicable SDK selection, `global.json`, project, `Directory.Build.props`, `Directory.Build.targets`, central package versions, explicit imports and CI overrides. Resolve conditions in import order separately for each target framework. For classic non-SDK projects preserve the existing MSBuild and test runner workflow.
+- Check framework and adapter versions, `UseVSTest`, `UseMicrosoftTestingPlatformRunner`, `TestingPlatformDotnetTestSupport` and `OutputType`. A package reference or target framework alone cannot select the runner. For SDK 11+ check any [`DOTNET_TEST_RUNNER` override](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test) in the approved invocation. If settings conflict, report the conflict before running.
+- The examples assume one restored SDK-style project, an isolated build and no implicit restore. Choose **one** case. To list candidates first, replace the filter and its value with `--list-tests` in the same position. Discovery can execute project code.
+
+**VSTest with the xUnit adapter**
+
+```sh
+dotnet test tests/Domain.Tests/Domain.Tests.csproj --no-restore --filter "FullyQualifiedName~Drafts.Tests.QuantityPolicyTests."
+```
+
+**Native Microsoft.Testing.Platform (MTP) with xUnit v3**
+
+Requires SDK 10+, MTP 1.7+ and a compatible executable test project. The usual selection is `test.runner` set to `Microsoft.Testing.Platform` in `global.json`.
+
+```sh
+dotnet test --project tests/Domain.Tests/Domain.Tests.csproj --no-restore --filter-class Drafts.Tests.QuantityPolicyTests
+```
+
+**VSTest command mode forwarding to an xUnit v3 MTP executable**
+
+Use only with an established, compatible bridge and `TestingPlatformDotnetTestSupport=true`. Pass application options after `--`. SDK 10+ with MTP 2.x does not support this bridge. If discovery hides the names, add `-p:TestingPlatformCaptureOutput=false` before `--` for that isolated discovery run. Keep raw output private.
+
+```sh
+dotnet test tests/Domain.Tests/Domain.Tests.csproj --no-restore -- --filter-class Drafts.Tests.QuantityPolicyTests
+```
+
+Expect four executed inputs for the example. A zero exit code alone cannot confirm selection. Record the names, inputs and outcomes. For a known fix, compare the same tests on authorized isolated before/after revisions. For example, a revision rejecting quantity 100 should fail only the 100 row. State whether this was observed or predicted.
+
+For CI use a fresh report per project and target. VSTest supports `--logger trx`. MTP's `--report-trx` requires the [TRX report extension](https://learn.microsoft.com/en-us/dotnet/core/testing/microsoft-testing-platform-test-reports). Verify available options and the actual report format. See [CI checks](../ci/README.md).
+
+## 3. Check the write and the rejected overwrite
+
+`/qa-api Design a contained two-editor stale save test. Identify the actual persistence and outbound effects before creating the host. Verify the first commit independently, then prove the rejection preserves it.`
+
+This xUnit v3 excerpt requires a project-specific `IsolatedDraftApi` fixture. For v2 use the suite's own bounded cancellation token and fixture lifetime. Before starting the app, the fixture must establish these conditions.
+
+- It owns a disposable instance of the application's database engine and a [WebApplicationFactory](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests) for the real entry assembly. Enforce isolation before startup, use the application's migrations on that instance, keep real authorization policies and isolate unrelated external effects.
+- `CreateEditor` returns a separate authenticated client with redirects disabled. The two synthetic editors have write access to the same draft. Verify their identities and use a separate current-version control to prove editor B can save. Test authentication leaves live sign-in unverified.
+- `NewDraftAsync` creates a unique, owned record with no accepted saves. It returns an async-disposable handle with a relative `Path`. `ReadFreshAsync` uses a new scope to return an immutable snapshot of committed state and accepted-save event count for that ID. Use a bounded independent cleanup deadline even when the test token is cancelled.
 
 ```csharp
 using System.Net;
@@ -44,38 +89,46 @@ public sealed class DraftApiTests : IClassFixture<IsolatedDraftApi>
     [Fact]
     public async Task DRAFT_API_02()
     {
-        await using var draft = await api.NewDraftAsync(quantity: 10, version: 7);
+        var token = TestContext.Current.CancellationToken;
+        await using var draft = await api.NewDraftAsync(10, 7, token);
         using var a = api.CreateEditor("editor-a");
         using var b = api.CreateEditor("editor-b");
-        var first = await a.GetFromJsonAsync<JsonElement>(draft.Path);
-        var second = await b.GetFromJsonAsync<JsonElement>(draft.Path);
+        var first = await a.GetFromJsonAsync<JsonElement>(draft.Path, token);
+        var second = await b.GetFromJsonAsync<JsonElement>(draft.Path, token);
+        Assert.Equal(10, first.GetProperty("quantity").GetInt32());
+        Assert.Equal(10, second.GetProperty("quantity").GetInt32());
         Assert.Equal(7, first.GetProperty("version").GetInt32());
         Assert.Equal(7, second.GetProperty("version").GetInt32());
 
         using var accepted = await a.PutAsJsonAsync(draft.Path,
-            new { quantity = 11, version = 7 });
+            new { quantity = 11, version = 7 }, token);
         Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
-        var saved = await accepted.Content.ReadFromJsonAsync<JsonElement>();
+        var saved = await accepted.Content.ReadFromJsonAsync<JsonElement>(token);
+        Assert.Equal(11, saved.GetProperty("quantity").GetInt32());
         Assert.Equal(8, saved.GetProperty("version").GetInt32());
+        var before = await draft.ReadFreshAsync(token);
+        Assert.Equal(11, before.Quantity);
+        Assert.Equal(8, before.Version);
+        Assert.Equal(1, before.AcceptedSaveCount);
 
         using var stale = await b.PutAsJsonAsync(draft.Path,
-            new { quantity = 12, version = 7 });
+            new { quantity = 12, version = 7 }, token);
         Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
-        var error = await stale.Content.ReadFromJsonAsync<JsonElement>();
+        var error = await stale.Content.ReadFromJsonAsync<JsonElement>(token);
         Assert.Equal("version_conflict", error.GetProperty("code").GetString());
 
-        var actual = await draft.ReadFreshAsync();
-        Assert.Equal(11, actual.Quantity);
-        Assert.Equal(8, actual.Version);
-        Assert.Equal(1, actual.AcceptedSaveCount);
+        var after = await draft.ReadFreshAsync(token);
+        Assert.Equal(before.Quantity, after.Quantity);
+        Assert.Equal(before.Version, after.Version);
+        Assert.Equal(before.AcceptedSaveCount, after.AcceptedSaveCount);
     }
 }
 ```
 
-If events are delivered asynchronously inspect the committed outbox or a controlled drained dispatcher with a bounded completion signal. An immediate empty external queue cannot prove absence. If the repo has no outbox, use its actual authoritative effect.
+A server that writes 12 and still returns 409 must fail the final read. If events can be replaced, also compare the committed event ID and payload. If dispatch is asynchronous, inspect the committed outbox or wait for a controlled drain with a deadline. An immediately empty queue proves little. An ordered stale update leaves simultaneous transaction handling unverified.
 
-## Another case for the same fixture
+## 4. Check authorization independently
 
-`/qa-api Implement DRAFT_API_03. A read-only identity may GET an existing draft but a valid current-version PUT returns 403. Assert quantity, version and accepted-event count unchanged in a fresh scope. Include an authorized positive control in a separate case. No production edits.`
+`/qa-api Implement DRAFT_API_03. A read-only identity may GET an existing draft. A valid current-version PUT must return 403. Assert quantity, version and accepted-event count unchanged in a fresh scope. Include an authorized positive control in a separate case. No production edits.`
 
-**Verification.** Check solution filters and project references. Run the targeted project and confirm actual case names in the generated report. For a VSTest example see the [CI guide](../ci/README.md). A stale-write test cannot replace a simultaneous race test. Record both separately.
+Report the real provider, fixture substitutes, executed IDs, cleanup and remaining gaps using the [evidence form](../templates/EVIDENCE.md).

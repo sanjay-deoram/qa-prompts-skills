@@ -3,6 +3,21 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const source = path.join(path.dirname(fileURLToPath(import.meta.url)), '.github');
+// Distribute only reviewed files. A project profile, report or local credential
+// accidentally placed in a source checkout must never travel with the kit.
+const distribution = new Set([
+  ...['angular', 'browser', 'ci', 'dotnet', 'planner', 'reviewer']
+    .map(name => `agents/qa-${name}.agent.md`),
+  ...['angular', 'api', 'audit', 'bootstrap', 'browser', 'ci', 'contract', 'environment',
+    'explore', 'fixtures', 'http', 'plan', 'regression', 'review', 'tdd', 'triage', 'vitest', 'xunit']
+    .map(name => `skills/qa-${name}/SKILL.md`),
+  ...['PILOT', 'PROMPTS', 'RULES', 'SOURCES', 'START'].map(name => `qa-kit/${name}.md`),
+  ...['ANGULAR', 'DOTNET', 'PLAYWRIGHT', 'SCENARIO', 'VITEST'].map(name => `qa-kit/examples/${name}.md`),
+  ...['DATA', 'EVIDENCE', 'MATRIX', 'PROJECT'].map(name => `qa-kit/templates/${name}.md`),
+  ...['README.md', 'check_report.py', 'test_check_report.py', 'pr.yml.example', 'regression.yml.example']
+    .map(name => `qa-kit/ci/${name}`),
+]);
+
 function stat(p) {
   try { return fs.lstatSync(p); }
   catch (err) { if (err.code !== 'ENOENT') throw err; }
@@ -26,11 +41,11 @@ function install() {
   if (!stat(path.join(target, '.git'))) throw new Error('Choose the Git repository root containing .git');
   if (!stat(source)?.isDirectory()) throw new Error('Missing kit .github directory');
   const plan = [];
-  let same=0;
+  const missing = new Set(distribution);
+  let same = 0;
   for (const file of scan(source)) {
     const rel = path.relative(source, file).split(path.sep).join('/');
-    if (!/^(agents\/qa-[a-z-]+\.agent\.md|skills\/qa-[a-z-]+\/SKILL\.md|qa-kit\/[a-zA-Z0-9._/-]+)$/.test(rel) ||
-        rel === 'qa-kit/PROJECT.md' || rel.includes('__pycache__')) {
+    if (!missing.delete(rel)) {
       throw new Error('Unexpected kit file ' + rel + '. Use a clean extraction.');
     }
     let parent=target;
@@ -48,7 +63,7 @@ function install() {
       same++;
     } else plan.push({file,dest,rel});
   }
-  if (!plan.length && !same) throw new Error('Empty kit');
+  if (missing.size) throw new Error('Incomplete kit. Missing ' + [...missing].join(', '));
   console.log(target);
   for (const item of plan) console.log('+ .github/' + item.rel);
   console.log(plan.length + ' new, ' + same + ' already identical');

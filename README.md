@@ -1,34 +1,54 @@
-# QA Copilot Kit · Angular + .NET
+# QA Copilot Kit for Angular and .NET
 
-One portable folder for GitHub Copilot Enterprise in VS Code. Includes six specialist agents, fifteen manually invoked skills, a prompt library, worked examples and inactive GitHub Actions templates. No dependencies are installed. No CD, background jobs, remote calls or active workflows are added by the installer.
+Use GitHub Copilot in VS Code to plan, write and independently review tests. Choose one of **6 roles**, then invoke one of **18 skills** with a concrete requirement. Start with the [prompt library](.github/qa-kit/PROMPTS.md) or follow [a two-editor conflict from UI to database](.github/qa-kit/examples/SCENARIO.md).
 
-## Bring it to a repo
+| I need to… | Choose | Try |
+|---|---|---|
+| Find gaps in a repo or plan a change | `qa-planner` | `/qa-audit`, `/qa-plan`, `/qa-regression` |
+| Decide on interfaces, data or QA readiness | `qa-planner` | `/qa-contract`, `/qa-fixtures`, `/qa-environment` |
+| Start a harness or reproduce a bug test-first | The role for that layer | `/qa-bootstrap`, `/qa-tdd` |
+| Test TypeScript, Angular views and HTTP clients | `qa-angular` | [Vitest](.github/qa-kit/examples/VITEST.md), [Angular and HTTP](.github/qa-kit/examples/ANGULAR.md) |
+| Test C# rules, authorization and persistence | `qa-dotnet` | [xUnit and ASP.NET Core](.github/qa-kit/examples/DOTNET.md) |
+| Explore a UI or automate a browser journey | `qa-browser` | [Microsoft Playwright CLI and Playwright Test](.github/qa-kit/examples/PLAYWRIGHT.md) |
+| Challenge a test or investigate a failure | `qa-reviewer` | `/qa-review`, `/qa-triage` |
+| Design test checks and validate reports | `qa-ci` | [CI templates and report gate](.github/qa-kit/ci/README.md) |
 
-1. Extract this folder **outside** the target repo. Review its contents and your organization’s policy. Start on a clean review branch. Keep the original extraction as your reusable master.
-2. In a terminal inside this folder use an existing modern Node runtime. Supply the Git root containing `.git`, even if the UI and API are nested.
+## Install into a project
 
-```powershell
-node ./install.mjs "C:\work\YourRepo"
-node ./install.mjs "C:\work\YourRepo" --apply
+Keep this kit outside the target repository. Use a reviewed revision and start on a clean review branch in the target. From the kit directory, supply the existing Git root, including when applications are nested.
+
+```sh
+node ./install.mjs "$HOME/work/YourRepo"
+node ./install.mjs "$HOME/work/YourRepo" --apply
 ```
 
-On macOS or Linux use the same commands with a path such as `"$HOME/work/YourRepo"`. The first previews additions. The second copies only kit files under `.github/agents`, `.github/skills` and `.github/qa-kit`. It checks for conflicts before writing and skips byte-identical files. No Git commands, downloads or changes to existing instructions. Filesystem failures can still leave a partial copy. Review changes before committing. If Node is unavailable, merge just those three directories, including the hidden `.github` parent. Never replace the whole GitHub folder.
+In Windows PowerShell use a path such as `"C:\work\YourRepo"`. The first command previews the copy. Review the list before applying. Only kit files under `.github/agents`, `.github/skills` and `.github/qa-kit` are distributed. The installer skips identical files and stops before copying if the source is incomplete, contains unexpected files under `.github`, or conflicts with a target file. Filesystem failures during the copy can leave partial changes. Inspect the diff and keep the kit in its own commit.
 
-3. Open the **repo root** in VS Code. Use your approved Copilot session and normal tool approvals. In Chat, open the agent picker and choose `qa-planner`. Start a fresh chat and type `/qa-audit` followed by the request below. Confirm read/search only in the tool picker. Verify actual tool permissions in your installed version. Customizations cannot override enterprise policies.
-4. If skills or agents are missing, use **Chat: Open Customizations**, check workspace discovery, file locations, enabled organization policies and duplicate names. Reopen a fresh chat after copying. If slash commands remain unavailable, select a suitable permitted role and attach the corresponding SKILL.md and RULES.md with the prompt text. Keep read-only tasks in a restricted session. Do not bypass company restrictions.
+The installer runs locally with Node and adds no dependencies, remote connections, active workflows or browser configuration. Without Node, merge just those three directories from a clean kit. Preserve existing project files. For upgrades, review conflicts against the previous kit revision. Check the [case ID naming convention](.github/qa-kit/ci/README.md#map-cases-to-the-manifest) before using the stricter report checker. To roll back, revert the isolated kit commit after checking for later changes and project-owned evidence.
 
-## First 30 minutes
+## First request
+
+Open the target root in VS Code, use the Copilot harness and select **qa-planner**. Check that only read and search tools are available. Send this in a fresh chat.
 
 ```text
-/qa-audit Inspect this monorepo read-only. Find the Angular app, shared libraries, C# solution, test projects, runner versions, CI selection and data boundaries. Trace the most consequential user journey you can identify. Give paths, unknowns and the smallest first three PRs. Do not run any commands.
+/qa-audit Trace one critical journey from the UI to storage. Identify existing tests, configured runners and what CI actually selects. Cite paths, unknowns and the smallest first test. Do not run commands.
 ```
 
-- Compare that response to the repository. Copy [PROJECT.md](.github/qa-kit/templates/PROJECT.md) to `.github/qa-kit/PROJECT.md` in the target repo, record reviewed non-secret facts and leave unknowns explicit. Keep this filled profile specific to its repo.
-- Select a single high-risk rule with the domain owner. Try [the worked example](.github/qa-kit/examples/SCENARIO.md). Use [the role and prompt guide](.github/qa-kit/PROMPTS.md) for real tasks. Selecting a skill does not switch the active role. Choose the indicated agent first.
-- Start with an isolated test that detects a known failure. Confirm discovery and a genuine red/green result. Add integration and a browser journey where needed. Only then adapt [CI](.github/qa-kit/ci/README.md). Use [operating rules](.github/qa-kit/RULES.md) and independent human review.
+Verify the response against the repository. Follow [Start here](.github/qa-kit/START.md) to create a local project profile and select the next role. A slash command loads instructions into the current session. Always check the role and permissions.
 
-## Scope and maintenance
+## Provider guidance and rollout
 
-The included skills are original instructions informed by [these public sources](.github/qa-kit/SOURCES.md). They are explicit slash commands to minimize accidental activation. Copy-ready prompts live beside the skills. This kit targets the Copilot harness rather than depending on older Local-only prompt files. No model, cloud agent, plugin, third-party server or browser access is assumed.
+The [source guide](.github/qa-kit/SOURCES.md) maps tasks to exact upstream skill revisions and official documentation. Use approved local copies or attachments for the installed stack. The kit adds QA-specific workflows and draws separately on community references. It does not install third-party skills or grant their permissions.
 
-After installation start at `.github/qa-kit/START.md`. Keep kit changes in a dedicated commit for rollback. Updates that conflict require a reviewed diff. To uninstall, revert the isolated kit commit after checking local changes and dependencies. Preserve project-owned evidence and tests. Re-evaluate after tooling upgrades. Example types and QA adapters require local implementation. The kit has not run against your applications or enterprise tenant and cannot certify a critical system.
+The [operating rules](.github/qa-kit/RULES.md) keep implementation scoped to tests, protect synthetic data and require honest evidence. Follow the [pilot checklist and validation record](.github/qa-kit/PILOT.md) before distributing to other teams. Your Copilot tenant, applications, protected runners and QA environment need their own validation.
+
+## Verify the kit
+
+From this checkout, run the offline checks with a supported modern Node release and Python 3.
+
+```sh
+node --test tests/kit.test.mjs
+python3 -B .github/qa-kit/ci/test_check_report.py
+```
+
+These checks cover the distributed files, role and prompt mappings, local links, installer behaviour and report gate. They do not execute your applications or enable CI.

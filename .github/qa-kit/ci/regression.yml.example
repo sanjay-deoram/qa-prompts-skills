@@ -32,6 +32,9 @@ jobs:
           trap 'rc=$?; bash "$qa/release.sh" "$out" || rc=1; exit "$rc"' EXIT
           bash "$qa/acquire.sh" "$out"
           bash "$qa/confirm-build.sh" "$out"
-          bash "$qa/run-real.sh" "$out" "$out/qa.json"
+          # Check the build after failures too. Preserve a failed test exit.
+          test_rc=0
+          bash "$qa/run-real.sh" "$out" "$out/qa.json" || test_rc=$?
           bash "$qa/confirm-build.sh" "$out"
+          if (( test_rc != 0 )); then exit "$test_rc"; fi
           python3 .github/qa-kit/ci/check_report.py playwright "$out/qa.json" "$qa/qa.json"

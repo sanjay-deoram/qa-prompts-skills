@@ -21,3 +21,11 @@ Copy to `.github/qa-kit/PROJECT.md` inside the target repo after independent rev
 | Protected QA | unknown | unknown | unknown | unknown | unknown |
 
 Use approved configuration references only. No URLs with tokens, credentials or private records.
+
+## Approved guidance available to the team
+
+Record a reviewed path accessible in the session or an approved attachment. Include the installed package version independently of the source revision. Leave missing entries unknown. See [source selection](../SOURCES.md).
+
+| Task | Provider or community skill | Reviewed revision and path | Tool version and local evidence | Owner and review date | Exceptions |
+|---|---|---|---|---|---|
+| Browser exploration | Microsoft playwright-cli | unknown | unknown | unknown | unknown |

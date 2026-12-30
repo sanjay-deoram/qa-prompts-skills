@@ -22,6 +22,7 @@ jobs:
         with:
           persist-credentials: false
       # Insert reviewed SDK setup, locked dependency restore and disposable local services.
+      # PR-supplied scripts and reports need independent review and controls.
       - name: Run one isolated project and check mandatory cases
         shell: bash
         env:

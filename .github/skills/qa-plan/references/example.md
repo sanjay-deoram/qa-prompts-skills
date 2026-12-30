@@ -17,23 +17,22 @@ Most serious first. The full [test matrix](../assets/test-matrix.md) has more co
 |---|---|---|---|---|---|
 | `DRAFT_API_02` | P0 | 2 | An old version overwrites a newer one | 409. The stored draft doesn't change. | `/qa-api` |
 | `DRAFT_API_03` | P0 | 3 | A reader saves by calling the API directly | 403 and nothing is stored. The same reader can still read the draft. | `/qa-api` |
-| `DRAFT_E2E_01` | P0 | 2 | The page and the server disagree about a refused save | A message appears, the field still shows the user's quantity, and the other person's save is kept | `/qa-browser` |
-| `DRAFT_UI_01` | P0 | 2 | The page clears the field after a 409 | The typed quantity stays, with a message | `/qa-http` |
-| `DRAFT_RULE_01` | P1 | 1 | The limit is off by one | 0 and 101 are refused, 1 and 100 are allowed | `/qa-xunit` |
-| `DRAFT_UI_03` | P1 | 1 | The user can't see what is wrong, or can't recover | A message on leaving the field. Correcting the quantity removes it and allows saving. | `/qa-angular` |
-| `DRAFT_UI_02` | P1 | 2 | A successful save looks like a failure | "Saved" appears | `/qa-http` |
-| `DRAFT_E2E_02` | P1 | 2 | The service is down and the user thinks the draft was saved | "Not saved" appears and the typed quantity stays | `/qa-browser` |
+| `DRAFT_E2E_01` | P0 | 2 | The page clears the field after a refused save | A message appears, the field still shows the user's quantity, and the other person's save is kept | `/qa-browser` |
+| `DRAFT_API_01` | P1 | 1 | The limit is off by one | 0 and 101 are refused, 1 and 100 are stored | `/qa-api` |
+| `DRAFT_E2E_02` | P1 | 2 | The service is down and the user thinks the draft was saved | "Not saved" appears and the typed quantity stays | `/qa-browser`, mocked response |
 | `DRAFT_E2E_03` | P1 | 1 | The form can't be used without a mouse | Type and save with the keyboard alone. A reload shows the new quantity. | `/qa-browser` |
-| `DRAFT_UI_04`, `DRAFT_UI_05` | P2 | 3 | A reader sees the editor, or an editor doesn't | The reader lands on the draft page. The editor sees the editor. | `/qa-angular` |
+| `DRAFT_E2E_04` | P2 | 3 | A reader sees a form that they can't use | The reader sees the quantity but can't save | `/qa-browser` |
 
-Losing work is checked at three levels, because it can go wrong in three places: the server's storage, the page's handling of the answer, and the two together. The limits are checked once, at the cheapest level.
+The limits are checked through the API and not in the browser, because four short requests are faster and more precise than four journeys. Losing work is checked twice, because it can go wrong in two places: in the server's storage and on the page.
+
+**For the developers:** a unit test for the message under the quantity field. It is cheaper than a browser test for every wrong value.
 
 ## Open questions
 
 | Question | Why it matters | Who can answer |
 |---|---|---|
 | After a refused save, can the user load the newer version and keep their own quantity? | The ticket doesn't say how the user gets out of this situation | Product owner |
-| Does a reader see a disabled Save button or none at all? | It changes what `DRAFT_UI_04` checks | Product owner |
+| Does a reader see a disabled Save button or none at all? | It changes what `DRAFT_E2E_04` checks | Product owner |
 
 ## Not covered
 
@@ -42,8 +41,10 @@ Losing work is checked at three levels, because it can go wrong in three places:
 
 ## First test to write
 
-`DRAFT_API_02`, because it protects stored data. Choose the role `qa-dotnet` and paste:
+`DRAFT_API_02`, because it protects stored data:
 
 ```text
-/qa-api Write DRAFT_API_02. A save based on an old version must return 409 and must not change the stored draft. Run it and show me the results.
+/qa-api Write DRAFT_API_02.
+A save based on an old version must return 409 and must not change the stored draft.
+Run it and show me the results.
 ```

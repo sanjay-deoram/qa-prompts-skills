@@ -2,12 +2,16 @@
 
 To change the kit, you need Node.js 22 or newer, Python 3.10 or newer and Git. The tests need no packages.
 
+## What belongs here
+
+The kit is for QA automation engineers: planning tests, automating them in the browser and through the API, test data, reviews, failed tests and CI. Leave out what developers do, such as unit tests, component tests and changes to the application.
+
 ## Where things are
 
 | Folder | Contents |
 |---|---|
-| `.github/agents` | The six roles |
-| `.github/skills` | The 18 commands, and `qa-rules`, which all of them share |
+| `.github/agents` | The agent |
+| `.github/skills` | The 11 skills that people call with `/qa-`, and `qa-rules`, which all of them share |
 | `.github/instructions` | Rules that apply by themselves when someone edits a test file |
 | `.github/qa-kit` | The guides that people need for their daily work |
 | `.agents` | Exact copies of the providers' skills, their versions and licences |
@@ -17,21 +21,21 @@ To change the kit, you need Node.js 22 or newer, Python 3.10 or newer and Git. T
 
 Teams can copy the whole folders `.agents` and `.github` into their own repositories. So put nothing there that belongs only to this one, such as a workflow. Guides in `.github` link only to files in these two folders.
 
-## Change a role or command
+## Change the agent or a skill
 
 1. Look for the topic in the provider's skill first. If it is there, refer to it and don't write your own version.
-2. Refer to a provider's file like this, so that a test can check that it exists: `` `vitest` → `references/features-mocking.md` ``.
+2. Refer to a provider's file like this, so that a test can check that it exists: `` `playwright-cli` → `references/tracing.md` ``.
 3. If the kit has to say something different from a source, add it to the table in [SOURCES](.github/qa-kit/SOURCES.md) with the reason.
 4. Write for a tester who has never seen the kit: short sentences, common words, one term for one thing.
 5. Run every command and code example that you add. For a test, also show that it fails when the application is wrong.
 6. Try the change in a new chat with the prompt from the [prompt library](.github/qa-kit/PROMPTS.md).
 
-A new command also needs `references/example.md`, a row and a section in the prompt library, and its place in the README and in the role that uses it. The tests tell you what is missing.
+A new skill also needs `references/example.md`, a row and a section in the prompt library, and its place in the README and in the agent's table. The tests tell you what is missing.
 
 ## Run the tests
 
 ```sh
-node --test tests/*.test.mjs
+node --test tests/kit.test.mjs
 python3 -B tests/test_check_report.py
 ```
 
@@ -47,8 +51,8 @@ npx playwright test
 ## Update a provider's skill
 
 ```sh
-node scripts/providers.mjs outdated          # what has a newer version?
-node scripts/providers.mjs update vitest     # copy it and note its version
+node scripts/providers.mjs outdated                # what has a newer version?
+node scripts/providers.mjs update playwright-cli   # copy it and note its version
 git diff .agents
 ```
 

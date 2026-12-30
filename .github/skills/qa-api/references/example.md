@@ -1,230 +1,79 @@
-# Example: a stale save and a read-only user
+# Example: limits and an outdated save
 
-Checked with xUnit 4.0.4 (the v3 package) on .NET 10 and .NET 11, and with xUnit 2.9.3 on .NET 10.
+These tests are in `examples/draft-editor` in this kit's repository, together with the application they test. They use Playwright and need no browser.
 
 The requirements:
 
-- `PUT /api/drafts/{id}` takes a quantity and the version the user started from. If the stored version is newer, the API answers 409 with `{"code":"version_conflict"}` and stores nothing.
-- Only editors can save. Readers get 403.
+- A quantity must be a whole number from 1 to 100. Anything else is answered with 400.
+- A save sends the quantity and the version the user started from. If somebody else has saved in the meantime, the API answers 409 with `{"code":"version_conflict"}` and stores nothing.
 
 ```text
-/qa-api Test saving a draft. A save based on an old version must return 409 and must not change the stored draft. A read-only user must get 403.
+/qa-api Test saving a draft. Only 1 to 100 is allowed.
+A save based on an old version must return 409 and must not change the stored draft.
 ```
 
 ## The tests
 
-`DraftApiTests.cs`:
+`tests/api/saving-a-draft.spec.ts`:
 
-```csharp
-using System.Net;
-using System.Net.Http.Json;
-using System.Text.Json;
-using Xunit;
+```ts
+import { expect, test } from '../fixtures';
 
-public sealed class DraftApiTests(DraftApi api) : IClassFixture<DraftApi>
-{
-    private static CancellationToken Stop => TestContext.Current.CancellationToken;
+test.describe('Saving a draft through the API', () => {
+  const limits = [
+    { quantity: 0, status: 400, stored: 10 },
+    { quantity: 1, status: 200, stored: 1 },
+    { quantity: 100, status: 200, stored: 100 },
+    { quantity: 101, status: 400, stored: 10 },
+  ];
 
-    [Fact]
-    public async Task DRAFT_API_02_RefusesSaveBasedOnOldVersion()
-    {
-        var id = await api.AddDraftAsync(quantity: 10, version: 7);
-        using var first = api.SignInAs("editor");
-        using var second = api.SignInAs("editor");
+  for (const { quantity, status, stored } of limits) {
+    test(`DRAFT_API_01 answers ${status} to a quantity of ${quantity}`, async ({ draft, request }) => {
+      const saved = await request.put(`/api/drafts/${draft.id}`, { data: { quantity, version: draft.version } });
+      expect(saved.status()).toBe(status);
 
-        using var accepted = await first.PutAsJsonAsync($"/api/drafts/{id}", new { quantity = 11, version = 7 }, Stop);
-        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+      const read = await request.get(`/api/drafts/${draft.id}`);
+      expect(await read.json()).toMatchObject({ quantity: stored });
+    });
+  }
 
-        using var refused = await second.PutAsJsonAsync($"/api/drafts/{id}", new { quantity = 12, version = 7 }, Stop);
-        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
-        var error = await refused.Content.ReadFromJsonAsync<JsonElement>(Stop);
-        Assert.Equal("version_conflict", error.GetProperty("code").GetString());
+  test('DRAFT_API_02 refuses a save based on an old version', async ({ draft, request }) => {
+    const first = await request.put(`/api/drafts/${draft.id}`, { data: { quantity: 11, version: draft.version } });
+    await expect(first).toBeOK();
 
-        Assert.Equal((11, 8), await api.ReadStoredAsync(id));
-    }
+    const second = await request.put(`/api/drafts/${draft.id}`, { data: { quantity: 12, version: draft.version } });
+    expect(second.status()).toBe(409);
+    expect(await second.json()).toEqual({ code: 'version_conflict' });
 
-    [Fact]
-    public async Task DRAFT_API_03_RefusesSaveByReader()
-    {
-        var id = await api.AddDraftAsync(quantity: 10, version: 7);
-        using var reader = api.SignInAs("reader");
-
-        using var read = await reader.GetAsync($"/api/drafts/{id}", Stop);
-        Assert.Equal(HttpStatusCode.OK, read.StatusCode);
-
-        using var refused = await reader.PutAsJsonAsync($"/api/drafts/{id}", new { quantity = 11, version = 7 }, Stop);
-        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
-
-        Assert.Equal((10, 7), await api.ReadStoredAsync(id));
-    }
-}
+    // The answer alone doesn't prove what was stored.
+    const read = await request.get(`/api/drafts/${draft.id}`);
+    expect(await read.json()).toMatchObject({ quantity: 11, version: draft.version + 1 });
+  });
+});
 ```
 
-## The test host
-
-`DraftApi.cs` starts the real API in memory. It replaces two things: the database address and the sign-in.
-
-```csharp
-using System.Security.Claims;
-using System.Text.Encodings.Web;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Xunit;
-
-/// <summary>Runs the real API in memory with its own database file and a test sign-in.</summary>
-public sealed class DraftApi : WebApplicationFactory<Program>, IAsyncLifetime
-{
-    private readonly string databaseFile = Path.Combine(Path.GetTempPath(), $"drafts-{Guid.NewGuid():N}.db");
-
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
-    {
-        builder.UseSetting("ConnectionStrings:Drafts", $"Data Source={databaseFile};Pooling=False");
-        builder.ConfigureTestServices(services => services
-            .AddAuthentication("Test")
-            .AddScheme<AuthenticationSchemeOptions, TestSignIn>("Test", null));
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await using var scope = Services.CreateAsyncScope();
-        // If the application uses migrations, call MigrateAsync() here instead.
-        await scope.ServiceProvider.GetRequiredService<DraftDb>().Database.EnsureCreatedAsync();
-    }
-
-    public HttpClient SignInAs(string role)
-    {
-        var client = CreateClient(new() { AllowAutoRedirect = false });
-        client.DefaultRequestHeaders.Add("Test-Role", role);
-        return client;
-    }
-
-    public async Task<string> AddDraftAsync(int quantity, int version)
-    {
-        await using var scope = Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<DraftDb>();
-        var draft = new Draft { Id = Guid.NewGuid().ToString("N"), Quantity = quantity, Version = version };
-        db.Add(draft);
-        await db.SaveChangesAsync();
-        return draft.Id;
-    }
-
-    /// <summary>Reads through a new DbContext, so it returns what was stored and not what is in memory.</summary>
-    public async Task<(int Quantity, int Version)> ReadStoredAsync(string id)
-    {
-        await using var scope = Services.CreateAsyncScope();
-        var draft = await scope.ServiceProvider.GetRequiredService<DraftDb>().Drafts.SingleAsync(d => d.Id == id);
-        return (draft.Quantity, draft.Version);
-    }
-
-    public override async ValueTask DisposeAsync()
-    {
-        await base.DisposeAsync();
-        File.Delete(databaseFile);
-    }
-
-    /// <summary>Replaces only the sign-in. The API's own permission rules still decide.</summary>
-    private sealed class TestSignIn(
-        IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
-        : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
-    {
-        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
-        {
-            if (!Request.Headers.TryGetValue("Test-Role", out var role))
-                return Task.FromResult(AuthenticateResult.NoResult());
-
-            var user = new ClaimsIdentity([new Claim(ClaimTypes.Role, role.ToString())], Scheme.Name);
-            return Task.FromResult(AuthenticateResult.Success(new(new ClaimsPrincipal(user), Scheme.Name)));
-        }
-    }
-}
-```
-
-This example application uses SQLite in production too. If yours uses another engine, start that engine with [Testcontainers](https://dotnet.testcontainers.org/) in `InitializeAsync` and pass its connection string to `UseSetting`.
-
-On xUnit v2:
-
-- `InitializeAsync` returns `Task`.
-- Add `Task IAsyncLifetime.DisposeAsync() => DisposeAsync().AsTask();` to `DraftApi`.
-- `TestContext.Current` doesn't exist. Use the project's own timeout or `CancellationToken.None`.
-
-<details>
-<summary>The application under test</summary>
-
-It needs the packages `Microsoft.EntityFrameworkCore.Sqlite` and `Microsoft.AspNetCore.Authentication.JwtBearer`. The test project needs `Microsoft.AspNetCore.Mvc.Testing`. `QuantityPolicy` is in the `/qa-xunit` example.
-
-```csharp
-using Microsoft.EntityFrameworkCore;
-
-var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddDbContext<DraftDb>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("Drafts")));
-builder.Services.AddAuthentication().AddJwtBearer();
-builder.Services.AddAuthorizationBuilder()
-    .AddPolicy("edit drafts", policy => policy.RequireRole("editor"));
-
-var app = builder.Build();
-
-app.MapGet("/api/drafts/{id}", async (string id, DraftDb db) =>
-    await db.Drafts.FindAsync(id) is { } draft ? Results.Ok(draft) : Results.NotFound())
-    .RequireAuthorization();
-
-app.MapPut("/api/drafts/{id}", async (string id, SaveDraft save, DraftDb db) =>
-{
-    if (!QuantityPolicy.IsValid(save.Quantity)) return Results.BadRequest(new { code = "invalid_quantity" });
-
-    var changed = await db.Drafts
-        .Where(draft => draft.Id == id && draft.Version == save.Version)
-        .ExecuteUpdateAsync(update => update
-            .SetProperty(draft => draft.Quantity, save.Quantity)
-            .SetProperty(draft => draft.Version, draft => draft.Version + 1));
-
-    return changed == 1
-        ? Results.Ok(await db.Drafts.FindAsync(id))
-        : Results.Conflict(new { code = "version_conflict" });
-}).RequireAuthorization("edit drafts");
-
-app.Run();
-
-public record SaveDraft(int Quantity, int Version);
-
-public class Draft
-{
-    public required string Id { get; init; }
-    public int Quantity { get; set; }
-    public int Version { get; set; }
-}
-
-public class DraftDb(DbContextOptions<DraftDb> options) : DbContext(options)
-{
-    public DbSet<Draft> Drafts => Set<Draft>();
-}
-```
-
-</details>
+- `draft` is a fixture from `tests/fixtures.ts`. It creates a new draft with a quantity of 10 for every test and deletes it afterwards. The `/qa-browser` example shows the file.
+- `request` takes the address from `baseURL` in `playwright.config.ts`, so the same tests run on your computer and against a test environment.
+- Every test reads the draft again, because the answer to a save doesn't prove what was stored.
+- The tests for 1 and 100 make sure that the API doesn't simply refuse everything.
 
 ## Run
 
 ```sh
-dotnet test --project tests/Drafts.Tests --filter-class DraftApiTests
+npx playwright test tests/api
 ```
 
-Expect two passed tests. On VSTest use `dotnet test tests/Drafts.Tests --filter "FullyQualifiedName~DraftApiTests"`.
+Expect `5 passed`.
 
 ## Check that the tests work
 
-Each of these faults made the named test fail:
+The application has faults that you can switch on. Each of these made the named test fail:
 
-| Fault in the API | Failing test and message |
-|---|---|
-| Answers 409 but stores the new value anyway | `DRAFT_API_02`: expected (11, 8), actual (12, 9) |
-| Ignores the version | `DRAFT_API_02`: expected Conflict, actual OK |
-| Uses another error code | `DRAFT_API_02`: expected "version_conflict", actual "conflict" |
-| Lets any signed-in user save | `DRAFT_API_03`: expected Forbidden, actual OK |
+| Start the tests with | Fault in the API | Failing test and message |
+|---|---|---|
+| `BUG=wrong-limit` | Refuses 100 | `DRAFT_API_01`, only for 100: `Expected: 200`, `Received: 400` |
+| `BUG=silent-overwrite` | Answers 409 but stores the change anyway | `DRAFT_API_02`: `- "quantity": 11`, `+ "quantity": 12` |
 
-Only the last line of `DRAFT_API_02`, which reads the stored draft, catches the first fault.
+Only the last check of `DRAFT_API_02`, which reads the draft again, catches the second fault.
+
+**Not covered:** permissions, because this application has no sign-in, and two saves at exactly the same moment. The [C# example](example-csharp.md) has a test for a user who may only read.

@@ -1,21 +1,18 @@
 ---
 name: qa-bootstrap
-description: "Set up a first working test project where one is missing: Angular or Vitest unit tests, a .NET test project, or Playwright. Use when a repository has no tests of that kind, or when its tests exist but aren't found or run."
-argument-hint: "[kind of tests] [application or project]"
+description: "Set up a first working test project where one is missing: Playwright for browser and API tests, or a C# project for API tests. Use when a repository has no tests of that kind, or when its tests exist but aren't found or run."
+argument-hint: "[browser or API tests] [application or project]"
 ---
 # Set up a first test project
 
-Role: `qa-angular`, `qa-dotnet` or `qa-browser`, depending on the kind of tests. Load `qa-rules` first.
+Load `qa-rules` first.
 
 ## Follow the provider
 
 | Missing | Reference |
 |---|---|
-| Angular unit tests | `angular-developer` → `references/testing-fundamentals.md` |
-| Vitest outside Angular | `vitest` → `references/core-config.md` |
-| .NET tests | `test-authoring` → `references/scaffold-dotnet-test-project.md` |
-| Playwright | `playwright-cli` → `references/test-generation.md`, sections 1.1 and 1.2, then `playwright-best-practices` → `core/configuration.md` |
-| Playwright started with `ng e2e` | `angular-developer` → `references/e2e-testing.md` |
+| Browser tests, or API tests in TypeScript | `playwright-cli` → `references/test-generation.md`, sections 1.1 and 1.2, then `playwright-best-practices` → `core/configuration.md` |
+| API tests in C# | `test-authoring` → `references/scaffold-dotnet-test-project.md` |
 
 ## Steps
 
@@ -28,7 +25,6 @@ Role: `qa-angular`, `qa-dotnet` or `qa-browser`, depending on the kind of tests.
 
 ## Watch for
 
-- Keep a working Karma or Jest setup. [Moving to Vitest](https://angular.dev/guide/testing/migrating-to-vitest) is a task of its own.
 - `npm init playwright@latest` can also add example tests and a GitHub workflow. Leave out what the team doesn't want.
 - With xUnit v3 4.x, `dotnet test` needs `"test": { "runner": "Microsoft.Testing.Platform" }` in `global.json`.
 - Add `test-results/`, `playwright-report/`, `.playwright-cli/` and `.auth/` to `.gitignore`.
@@ -44,4 +40,4 @@ See [a complete small Playwright setup](references/example.md).
 
 ## Example
 
-`/qa-bootstrap This Angular workspace has no Playwright tests. Show me what you want to add, then wait for my approval.`
+`/qa-bootstrap This repository has no Playwright tests. Show me what you want to add, then wait for my approval.`

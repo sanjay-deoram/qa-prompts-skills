@@ -1,7 +1,8 @@
 # Example: a green check that proves nothing
 
 ```text
-/qa-ci Review our pull request workflow. Could it be green without running the Playwright tests? Suggest the smallest fix.
+/qa-ci Review our pull request workflow.
+Could it be green without running the Playwright tests? Suggest the smallest fix.
 ```
 
 `.github/workflows/pr.yml`:
@@ -64,13 +65,13 @@ Also: the actions use tags instead of commits, there is no time limit, and `perm
 -        continue-on-error: true
 +      - run: npx playwright test --grep @critical
 +        env:
-+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/browser.json
-+      - run: python3 .github/qa/check_report.py playwright "$RUNNER_TEMP/browser.json" .github/qa/browser.json
++          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/playwright.json
++      - run: python3 .github/qa/check_report.py playwright "$RUNNER_TEMP/playwright.json" .github/qa/playwright.json
 ```
 
 `playwright.config.ts` also needs the JSON reporter and `failOnFlakyTests: !!process.env.CI`.
 
-`.github/qa/browser.json`:
+`.github/qa/playwright.json`:
 
 ```json
 { "required": ["DRAFT_E2E_01", "DRAFT_E2E_03"] }

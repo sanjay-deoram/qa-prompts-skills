@@ -10,17 +10,15 @@ Checked by (name) on (date). Correct this file when a command or version changes
 
 | Tests | Folder | Run all | Run one | CI job |
 |---|---|---|---|---|
-| Angular | | | | |
-| .NET unit | | | | |
-| .NET API and database | | | | |
-| Playwright | | | | |
+| Browser | | | | |
+| API | | | | |
+| Unit and component (developers) | | | | |
 
 ## Versions
 
-- Node, package manager and Angular:
-- Unit test runner and version:
-- .NET SDK, xUnit version and test platform (VSTest or Microsoft.Testing.Platform):
 - Playwright, and how Playwright CLI is installed:
+- Node.js and package manager:
+- .NET SDK, xUnit version and test platform (VSTest or Microsoft.Testing.Platform):
 
 ## Allowed test targets
 

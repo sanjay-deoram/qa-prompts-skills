@@ -5,7 +5,9 @@ argument-hint: "[tests, files or pull request] [requirement]"
 ---
 # Review tests
 
-Role: `qa-reviewer`. Load `qa-rules` and `test-review` first. Read and search only.
+Load `qa-rules` and `test-review` first. Read and search only.
+
+The review is worth more in a new chat, where you don't know the author's arguments. If you wrote the tests in this chat, say so.
 
 ## Read for the question
 
@@ -16,7 +18,6 @@ Role: `qa-reviewer`. Load `qa-rules` and `test-review` first. Read and search on
 | Do the assertions check enough? | `test-review` → `references/assertion-quality.md` |
 | What is wrong with this suite? | `test-review` → `references/test-anti-patterns.md` |
 | Details of the language | `test-review` → `references/lang-typescript.md` or `references/lang-dotnet.md` |
-| Angular tests | `angular-developer` → `references/testing-fundamentals.md` |
 | Playwright tests | `playwright-best-practices` → `core/locators.md`, `core/assertions-waiting.md` and `core/fixtures-hooks.md` |
 
 ## Steps

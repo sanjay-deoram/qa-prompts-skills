@@ -1,7 +1,7 @@
-# Regression run against a test environment that is already deployed.
-# Copy this file to .github/workflows/qa-regression.yml only after the owner of the
-# environment has agreed. Adjust every line marked CHANGE and write the four scripts
-# described in the pipeline guide in this skill.
+# Regression run against a test environment that is already deployed. It never deploys anything.
+# Copy this file to .github/workflows/qa-regression.yml only after the owner of the environment
+# has agreed. Adjust every line marked CHANGE. The pipeline guide in this skill explains each step
+# and has an example of check-build.sh.
 name: QA regression
 
 on:
@@ -13,14 +13,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: qa-shared-environment
+  group: qa-regression
   cancel-in-progress: false
 
 jobs:
   regression:
     runs-on: self-hosted # CHANGE: a runner that can reach the test environment and nothing else
-    environment: qa # CHANGE: a protected environment, limited to the default branch, that holds the test accounts
-    timeout-minutes: 45 # CHANGE
+    environment: qa # CHANGE: a protected environment, limited to the default branch, that holds the values below
+    timeout-minutes: 60 # CHANGE
+    env:
+      BASE_URL: ${{ vars.BASE_URL }}
+      UI_BUILD: ${{ vars.UI_BUILD }}
+      API_BUILD: ${{ vars.API_BUILD }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,25 +34,25 @@ jobs:
           node-version-file: package.json # CHANGE: the file that sets your Node.js version
       - run: npm ci
       - run: npx playwright install chromium # CHANGE: the browsers you test
-      - name: Run the tests against the checked build
-        shell: bash
+      - name: Check the address and the build
+        run: bash .github/qa/check-build.sh
+      - name: Run the tests
+        id: tests
+        run: npx playwright test --grep @regression # CHANGE: the tests that may run there
         env:
-          QA_BASE_URL: ${{ vars.QA_BASE_URL }}
-          QA_UI_BUILD: ${{ vars.QA_UI_BUILD }}
-          QA_API_BUILD: ${{ vars.QA_API_BUILD }}
-          QA_ACCOUNT: ${{ secrets.QA_ACCOUNT }} # CHANGE: the test accounts your scripts need
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }} # CHANGE: the test accounts your tests need
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/regression.json
-        run: |
-          set -euo pipefail
-          qa=.github/qa
-          bash "$qa/check-target.sh"
-          # From here on, always clean up. A failed clean-up fails the job.
-          trap 'code=$?; bash "$qa/release.sh" || code=1; exit "$code"' EXIT
-          bash "$qa/reserve.sh"
-          bash "$qa/check-target.sh"
-          tests=0
-          bash "$qa/run.sh" || tests=$?
-          # Somebody may have deployed during the run. Then the result belongs to no build.
-          bash "$qa/check-target.sh"
-          if [ "$tests" -ne 0 ]; then exit "$tests"; fi
-          python3 "$qa/check_report.py" playwright "$PLAYWRIGHT_JSON_OUTPUT_FILE" "$qa/regression.json"
+      # If somebody deployed during the run, the result belongs to no build.
+      - name: Check the build again
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: bash .github/qa/check-build.sh
+      - name: Check the required cases
+        run: python3 .github/qa/check_report.py playwright "$RUNNER_TEMP/regression.json" .github/qa/regression.json
+      - name: Keep the report
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: regression-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14

@@ -1,11 +1,11 @@
 ---
 name: qa-plan
-description: "Turn a requirement, ticket or user story into a short test plan based on risk: what could go wrong, the cases that would catch it and the cheapest level for each. Use when asked what to test, for test cases or scenarios, for edge cases or for a test strategy."
-argument-hint: "[requirement or ticket] [relevant files]"
+description: "Turn a requirement, ticket or user story into a short test plan based on risk: what could go wrong, the cases that would catch it and the cheapest level for each. Use when asked what to test, for test cases, scenarios or edge cases, for a test strategy, or which manual test cases to automate."
+argument-hint: "[requirement, ticket or manual test cases] [relevant files]"
 ---
 # Plan the tests for a change
 
-Role: `qa-planner`. Load `qa-rules` first. Read and search only.
+Load `qa-rules` first. Read and search only.
 
 ## Steps
 
@@ -15,23 +15,26 @@ Role: `qa-planner`. Load `qa-rules` first. Read and search only.
 
    | The failure would be in | Test with | This level can't show |
    |---|---|---|
-   | a rule or calculation | `/qa-vitest` or `/qa-xunit` | that the rule is used |
-   | a component, form or route | `/qa-angular` | layout, focus or a real server |
-   | how the client sends requests or handles responses | `/qa-http` | that the server behaves that way |
-   | input binding, permissions, storage or simultaneous updates | `/qa-api` | what the user sees |
-   | the page and server together, keyboard use or focus | `/qa-browser` | every edge case, because it is slow |
+   | validation, permissions, stored data, error answers or simultaneous updates | `/qa-api` | what the user sees |
+   | the page and the server together, keyboard use, focus or layout | `/qa-browser` | every edge case, because it is slow |
+   | how the page handles a slow, refused or failed answer | `/qa-browser` with a mocked response | that the server really answers that way |
+   | one function, class or component | a unit or component test by the developers | that the application uses it correctly |
 
-   Cover edge cases at the lower levels and keep the browser for a few journeys.
+   Cover edge cases through the API and keep the browser for a few journeys. If the developers already test a rule, don't repeat every case.
 4. **Rank the cases.** Use the team's scale. If there is none, use P0 for lost data, access by the wrong person or a wrong critical result, P1 for a broken main journey and P2 for the rest.
 5. **Give each case an ID** of capital letters, digits and underscores, such as `DRAFT_API_02`. CI can use it to prove that the case ran.
 6. **For browser cases, add the steps** in Microsoft's plan format: `playwright-cli` → `references/test-generation.md`, section 1.4. `/qa-browser` saves them in `specs/` and generates the tests from there.
+
+## If the user has manual test cases
+
+Say for each one whether to automate it and at which level, or why not. Automate what is repeated often, has a clear expected result and protects something important. Leave one-time checks, questions of taste and pages that still change every week to a person. Split long cases into independent tests, and name cases that check the same thing.
 
 ## Return
 
 1. The [test matrix](assets/test-matrix.md), most serious first
 2. Open questions, and who can answer them
 3. What this plan doesn't cover
-4. The first test to write, with its role and a prompt to paste
+4. The first test to write, with a prompt to paste
 
 See [a requirement turned into a plan](references/example.md).
 

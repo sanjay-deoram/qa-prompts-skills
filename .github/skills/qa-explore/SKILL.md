@@ -5,7 +5,7 @@ argument-hint: "[page or address] [what to find out] [what must not be changed]"
 ---
 # Explore a web page
 
-Role: `qa-browser`. Load `qa-rules` and `playwright-cli` first.
+Load `qa-rules` and `playwright-cli` first.
 
 ## Read for the topic
 
@@ -38,7 +38,7 @@ Role: `qa-browser`. Load `qa-rules` and `playwright-cli` first.
 1. What you tried, what happened, and what the requirement says
 2. Locators for the elements that a test will need
 3. Each possible bug as a [bug report](assets/bug-report.md)
-4. What you didn't try, and the next step: `/qa-plan`, `/qa-browser` or `/qa-tdd`
+4. What you didn't try, and the next step: `/qa-plan` or `/qa-browser`
 
 See [an exploration that found a bug](references/example.md).
 

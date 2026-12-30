@@ -5,7 +5,7 @@ argument-hint: "[data or journey] [how tests run in parallel]"
 ---
 # Design test data and clean-up
 
-Role: `qa-planner`. Load `qa-rules` first. Read and search only. Hand the design to the role for that layer.
+Load `qa-rules` first. This skill designs the data. Build the fixtures with `/qa-browser` or `/qa-api` when the user agrees.
 
 ## Steps
 
@@ -16,15 +16,13 @@ Role: `qa-planner`. Load `qa-rules` first. Read and search only. Hand the design
    - Make names unique for the run, the worker and the test, so that two runs can't collide.
    - Set up clean-up as soon as something is created, and delete only what the test can prove it created.
    - Give data an expiry time and a separate clean-up job, because a crashed run cleans up nothing.
-   - Mock what you don't own or can't control. Keep the code under test real.
-4. **Follow the provider's pattern for the layer:**
+   - Mock what you don't own or can't control. Keep the application under test real.
+4. **Follow the provider's pattern:**
 
-   | Layer | Follow | Watch for |
+   | Tests with | Follow | Watch for |
    |---|---|---|
-   | Vitest | `vitest` → `references/features-context.md` and `references/features-mocking.md` | Fake timers, stubbed globals and `vi.mock` each need their own reset. |
-   | Angular HTTP | [Angular's HTTP testing guide](https://angular.dev/guide/http/testing) | A request that a test has matched but never answered isn't reported by `verify()`. |
-   | xUnit | `csharp-xunit`, and [xUnit's shared context guide](https://xunit.net/docs/shared-context) | `IAsyncLifetime` returns `Task` in v2 and `ValueTask` in v3. |
    | Playwright | `playwright-best-practices` → `core/fixtures-hooks.md`, `core/test-data.md` and `advanced/authentication.md` | A restarted worker keeps its `parallelIndex`, so data named after it can clash with a failed attempt. |
+   | xUnit | `csharp-xunit`, and [xUnit's shared context guide](https://xunit.net/docs/shared-context) | `IAsyncLifetime` returns `Task` in v2 and `ValueTask` in v3. |
    | Containers | [Testcontainers' best practices](https://dotnet.testcontainers.org/api/best_practices/) | An open port doesn't mean that the service is ready. |
 
 5. **Test the design on paper** with two runs at once, a crash halfway through and a clean-up that is refused.

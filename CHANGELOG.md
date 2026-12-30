@@ -6,19 +6,25 @@ Newest first. You get these changes with `git pull`. If your repository has a co
 
 **New**
 
-- Exact copies of 12 provider skills. Copilot can now read them. Before, the kit only linked to them.
+- One agent, `qa-automation-engineer`, for all the work. Before, you had to choose between six roles.
+- `/qa-api` tests an API with Playwright too, not only in C#.
+- `/qa-plan` says which manual test cases are worth automating, and `/qa-browser` automates them.
+- Exact copies of eight provider skills. Copilot can now read them. Before, the kit only linked to them.
 - Rules for test files that apply by themselves, and a page of project facts for each repository
-- A worked example for every command, and a practice application with faults that you can switch on
+- A worked example for every skill, and a practice application with browser tests, API tests and faults that you can switch on
 
 **Changed**
 
+- The kit covers the work of a QA automation engineer and nothing else. Unit and component tests are left to the developers.
 - There is nothing to install any more. Clone the repository and open it next to your project.
-- The commands are shorter and refer to the provider's skill instead of repeating it.
-- `qa-planner` and `qa-reviewer` can be used by other agents. The roles that can change files start only when a person chooses them.
+- The skills are shorter and refer to the provider's skill instead of repeating it.
 - Copilot may use a shared test environment if its owner has allowed it in the project facts. Before, this was never allowed. Production is still never allowed.
-- The report check moved to `.github/skills/qa-ci/scripts/check_report.py`. It now accepts Vitest tests inside `describe` blocks and can require a case in several browsers.
+- The template for a regression run needs one script of your own instead of five.
+- The report check moved to `.github/skills/qa-ci/scripts/check_report.py`. It reads reports from Playwright and .NET, no longer JUnit files, and can require a case in several browsers.
 
 **Removed**
 
 - `install.mjs`
-- `RULES.md` and the folders `ci`, `examples` and `templates` in `.github/qa-kit`. Their contents are now in the commands that use them.
+- In `.github/agents`: `qa-angular`, `qa-browser`, `qa-ci`, `qa-dotnet`, `qa-planner` and `qa-reviewer`
+- In `.github/skills`: `qa-angular`, `qa-contract`, `qa-environment`, `qa-http` and `qa-xunit`
+- In `.github/qa-kit`: `RULES.md` and the folders `ci`, `examples` and `templates`. Their contents are now in the skills that use them.

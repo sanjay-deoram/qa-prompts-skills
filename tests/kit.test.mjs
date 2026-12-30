@@ -1,10 +1,18 @@
-// Checks that the parts of the kit fit together: roles, commands, provider skills, guides and examples.
+// Checks that the parts of the kit fit together: the agent, its skills, provider skills, guides and examples.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { lock, skillFolder, treeId } from '../scripts/providers.mjs';
+
+const agent = 'qa-automation-engineer';
+const skills = [
+  'qa-audit', 'qa-bootstrap', // Start
+  'qa-plan', 'qa-regression', // Decide what to test
+  'qa-explore', 'qa-browser', 'qa-api', 'qa-fixtures', // Automate
+  'qa-review', 'qa-triage', 'qa-ci', // Keep it reliable
+];
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const exists = file => fs.existsSync(path.join(root, file));
@@ -14,41 +22,6 @@ const markdown = folder => fs.readdirSync(path.join(root, folder), { recursive: 
   .filter(file => file.endsWith('.md'))
   .map(file => path.posix.join(folder, file.split(path.sep).join('/')));
 const matches = (text, pattern) => [...text.matchAll(pattern)].map(match => match[1]);
-const sorted = values => [...new Set(values)].sort();
-
-// What each role may do, and the skills it starts with. Other agents can start the first two.
-// Copilot CLI then lets them load more skills only if "skill" is in the list.
-const roles = {
-  'qa-planner': { tools: ['read', 'search', 'skill'], skills: ['qa-rules'] },
-  'qa-reviewer': { tools: ['read', 'search', 'skill'], skills: ['qa-rules', 'test-review'] },
-  'qa-angular': { tools: ['read', 'search', 'edit', 'execute'], skills: ['qa-rules', 'angular-developer', 'vitest'] },
-  'qa-dotnet': { tools: ['read', 'search', 'edit', 'execute'], skills: ['qa-rules', 'test-authoring', 'dotnet-test-runner'] },
-  'qa-browser': { tools: ['read', 'search', 'edit', 'execute'], skills: ['qa-rules', 'playwright-cli', 'playwright-best-practices'] },
-  'qa-ci': { tools: ['read', 'search', 'edit'], skills: ['qa-rules', 'qa-ci'] },
-};
-
-// Which roles each command is for.
-const testers = ['qa-angular', 'qa-dotnet', 'qa-browser'];
-const commands = {
-  'qa-audit': ['qa-planner'],
-  'qa-plan': ['qa-planner'],
-  'qa-contract': ['qa-planner'],
-  'qa-fixtures': ['qa-planner'],
-  'qa-regression': ['qa-planner'],
-  'qa-environment': ['qa-planner'],
-  'qa-bootstrap': testers,
-  'qa-tdd': testers,
-  'qa-vitest': ['qa-angular'],
-  'qa-angular': ['qa-angular'],
-  'qa-http': ['qa-angular'],
-  'qa-xunit': ['qa-dotnet'],
-  'qa-api': ['qa-dotnet'],
-  'qa-explore': ['qa-browser'],
-  'qa-browser': ['qa-browser'],
-  'qa-review': ['qa-reviewer'],
-  'qa-triage': ['qa-reviewer', ...testers],
-  'qa-ci': ['qa-ci'],
-};
 
 const skillFile = name => `.github/skills/${name}/SKILL.md`;
 const copied = markdown('.github'); // Teams can copy this folder into their own repositories.
@@ -74,25 +47,23 @@ test('every provider skill is an exact copy of the published version', () => {
   }
 });
 
-test('every role has the agreed tools and skills', () => {
-  assert.deepEqual(list('.github/agents'), Object.keys(roles).map(name => `${name}.agent.md`).sort());
-  for (const [name, { tools, skills }] of Object.entries(roles)) {
-    const { settings: { description, ...rest }, body } = parse(`.github/agents/${name}.agent.md`);
-    // A role that can change files starts only when a person chooses it.
-    const onlyByHand = tools.includes('edit') ? { 'disable-model-invocation': true } : {};
-    assert.deepEqual(rest, { name, tools, skills, ...onlyByHand });
-    assert.match(description, /\bUse\b/, `${name}: say when to use it`);
-
-    if (name === 'qa-ci') continue; // It has one command and needs no table.
-    const table = matches(body, /^\|.*\| `(qa-[a-z]+)` \|$/gm);
-    assert.deepEqual(table.sort(), Object.keys(commands).filter(command => commands[command].includes(name)).sort(), name);
-  }
+test('there is one agent, and it knows every skill', () => {
+  assert.deepEqual(list('.github/agents'), [`${agent}.agent.md`]);
+  const { settings: { description, ...rest }, body } = parse(`.github/agents/${agent}.agent.md`);
+  assert.deepEqual(rest, {
+    name: agent,
+    tools: ['read', 'search', 'edit', 'execute'],
+    skills: ['qa-rules'],
+    'disable-model-invocation': true, // It can change files, so it starts only when a person chooses it.
+  });
+  assert.match(description, /\bUse for\b/, 'say when to use it');
+  assert.deepEqual(matches(body, /^\|.*\| `(qa-[a-z]+)` \|$/gm).sort(), [...skills].sort());
 });
 
-test('every command is complete', () => {
-  assert.deepEqual(list('.github/skills'), [...Object.keys(commands), 'qa-rules'].sort());
+test('every skill is complete', () => {
+  assert.deepEqual(list('.github/skills'), [...skills, 'qa-rules'].sort());
   assert.equal(parse(skillFile('qa-rules')).settings['user-invocable'], false);
-  for (const [name, users] of Object.entries(commands)) {
+  for (const name of skills) {
     const { settings: { description, 'argument-hint': hint, ...rest }, body } = parse(skillFile(name));
     assert.deepEqual(rest, { name });
     assert.ok(hint, `${name} needs an argument-hint`);
@@ -100,46 +71,41 @@ test('every command is complete', () => {
     assert.match(description, /\bUse (when|with|before|for)\b/, name);
     assert.ok(description.length <= 1024, `${name}: the description is too long`);
     assert.ok(body.split('\n').length < 500, `${name}: move details to references/`);
+    assert.match(body, /^Load `qa-rules`/m, `${name} doesn't load the shared rules`);
     assert.ok(body.includes('](references/example.md)'), `${name} doesn't link to its example`);
-    const [line] = body.match(/^Role: .+$/m) ?? assert.fail(`${name} doesn't name its role`);
-    assert.deepEqual(sorted(matches(line, /`(qa-[a-z]+)`/g).filter(word => word in roles)), [...users].sort(), name);
   }
 });
 
-test('the README and the prompt library show every command', () => {
-  const choose = read('README.md').split('\n## Choose a role\n')[1].split('\n## ')[0];
+test('the README and the prompt library show every skill', () => {
+  const overview = read('README.md').split('\n## What you can ask for\n')[1].split('\n## ')[0];
   const [finder, ...rest] = read('.github/qa-kit/PROMPTS.md').split('\n### /');
   const sections = Object.fromEntries(rest.map(text => [text.split('\n')[0], text]));
-  assert.deepEqual(Object.keys(sections).sort(), Object.keys(commands).sort());
+  assert.deepEqual(Object.keys(sections), skills);
+  assert.deepEqual(matches(overview, /\| \[`\/(qa-[a-z]+)`\]\(\.github\/qa-kit\/PROMPTS\.md#\1\) \|/g), skills);
 
-  for (const [name, users] of Object.entries(commands)) {
+  for (const name of skills) {
     const [prompt] = matches(read(skillFile(name)), /\n## Example\n\n`(\/.+)`\n$/g);
     assert.ok(prompt?.startsWith(`/${name} `), `${name}: end the skill with an example prompt`);
-    assert.ok(sections[name].includes(`\n${prompt}\n`), `${name}: the library shows another prompt than the skill`);
+    const shown = matches(sections[name], /^```text\n([^]+?)\n```$/gm);
+    assert.ok(shown.some(text => text.replaceAll('\n', ' ') === prompt), `${name}: the library shows another prompt than the skill`);
+    for (const text of shown) {
+      assert.ok(text.startsWith(`/${name} `), `${name}: the library shows the prompt "${text}"`);
+      assert.doesNotMatch(text, /^.{97}/m, `${name}: break the prompt into lines, or people have to scroll to read it`);
+    }
     for (const file of ['references/example.md', 'SKILL.md']) {
       assert.ok(sections[name].includes(`](../skills/${name}/${file})`), `${name}: the library doesn't link to ${file}`);
     }
     assert.ok(finder.includes(`[\`/${name}\`](#${name})`), `${name} is missing in the first table of the library`);
-    const link = `[\`/${name}\`](.github/qa-kit/PROMPTS.md#${name})`;
-    assert.ok(choose.includes(link), `the README doesn't link to ${name}`);
-    if (users.length > 1) continue;
-    assert.ok(sections[name].split('```')[0].includes(`Role \`${users[0]}\``), `${name}: the library names another role`);
-    const row = choose.split('\n').find(line => line.startsWith(`| [\`${users[0]}\`]`)) ?? '';
-    assert.ok(row.includes(link), `${name}: the README names another role`);
-  }
-  for (const [name, { tools }] of Object.entries(roles)) {
-    const can = tools.filter(tool => !['search', 'skill'].includes(tool)).join(', ').replace('execute', 'run');
-    assert.ok(choose.includes(`| [\`${name}\`](.github/agents/${name}.agent.md) | ${can} |`), `README: what ${name} can do`);
   }
 });
 
-test('the guides name only commands, roles and skills that exist', () => {
-  const names = [...Object.keys(commands), ...Object.keys(roles), 'qa-rules'];
+test('the guides name only agents and skills that exist', () => {
+  const names = [...skills, 'qa-rules', agent, 'qa-prompts-skills'];
   for (const file of [...guides, ...copied]) {
     for (const name of matches(read(file), /(?<![\w./-])\/(qa-[a-z]+)\b(?![-/.])/g)) {
-      assert.ok(name in commands, `${file} names the command /${name}`);
+      assert.ok(skills.includes(name), `${file} names the skill /${name}`);
     }
-    for (const name of matches(read(file), /`(qa-[a-z]+)`/g)) {
+    for (const name of matches(read(file), /`(qa-[a-z-]+)`/g)) {
       assert.ok(names.includes(name), `${file} names ${name}`);
     }
   }
@@ -161,7 +127,7 @@ test('every reference to a file of a provider skill leads somewhere', () => {
       }
     }
   }
-  assert.ok(count > 60, `Only ${count} references were found. Was the notation changed?`);
+  assert.ok(count > 50, `Only ${count} references were found. Was the notation changed?`);
 });
 
 test('.github holds only what other repositories can use', () => {
@@ -194,36 +160,33 @@ test('SOURCES shows the version of every provider skill and who uses it', () => 
   for (const [name, { repository, commit, path: folder }] of Object.entries(lock)) {
     const row = rows.find(line => line.startsWith(`| [\`${name}\`](${repository}/tree/${commit}/${folder}) |`));
     assert.ok(row, `update the link for ${name}`);
-    const users = Object.keys(commands).filter(command => read(skillFile(command)).includes(`\`${name}\``));
+    const users = skills.filter(skill => read(skillFile(skill)).includes(`\`${name}\``));
+    assert.ok(users.length, `no skill uses ${name}`);
     assert.deepEqual(matches(row, /`\/(qa-[a-z]+)`/g).sort(), users.sort(), `who uses ${name}`);
     assert.ok(read(skillFile('qa-rules')).includes(`\`${name}\``), `qa-rules doesn't mention ${name}`);
   }
 });
 
 test('the rules for test files apply to test files only', () => {
-  const cases = {
-    'qa-typescript-tests': {
-      yes: ['src/app/draft.spec.ts', 'draft.test.ts', 'e2e/pages/draft-page.ts', 'apps/shop/e2e/save.e2e.ts'],
-      no: ['src/app/draft.ts', 'src/app/testing-guide.ts', 'vitest.config.ts', 'src/app/draft.spec.html'],
-    },
-    'qa-dotnet-tests': {
-      yes: ['tests/Drafts.Tests/DraftApiTests.cs', 'src/Drafts.Tests/Builders/DraftBuilder.cs', 'DraftTest.cs'],
-      no: ['src/Drafts/DraftService.cs', 'Program.cs', 'src/Drafts/TestDataOptions.cs', 'src/Drafts.Tests/Drafts.Tests.csproj'],
-    },
-  };
-  assert.deepEqual(list('.github/instructions'), Object.keys(cases).map(name => `${name}.instructions.md`).sort());
-  for (const [name, { yes, no }] of Object.entries(cases)) {
-    const globs = parse(`.github/instructions/${name}.instructions.md`).settings.applyTo.split(',');
-    assert.deepEqual([...yes, ...no].filter(file => globs.some(glob => path.posix.matchesGlob(file, glob))), yes, name);
-  }
+  const yes = [
+    'tests/saving/saves.spec.ts', 'draft.test.ts', 'e2e/pages/draft-page.ts', 'apps/shop/e2e/save.e2e.ts',
+    'tests/Drafts.Tests/DraftApiTests.cs', 'src/Drafts.Tests/Builders/DraftBuilder.cs', 'DraftTest.cs',
+  ];
+  const no = [
+    'src/app/draft.ts', 'src/app/testing-guide.ts', 'playwright.config.ts', 'src/app/draft.spec.html',
+    'src/Drafts/DraftService.cs', 'Program.cs', 'src/Drafts/TestDataOptions.cs', 'src/Drafts.Tests/Drafts.Tests.csproj',
+  ];
+  assert.deepEqual(list('.github/instructions'), ['qa-tests.instructions.md']);
+  const globs = parse('.github/instructions/qa-tests.instructions.md').settings.applyTo.split(',');
+  assert.deepEqual([...yes, ...no].filter(file => globs.some(glob => path.posix.matchesGlob(file, glob))), yes);
 });
 
-test('the Playwright examples show the files of the practice application', () => {
+test('the examples show the files of the practice application', () => {
   const app = file => read(`examples/draft-editor/${file}`);
-  const spec = 'tests/saving/keeps-typed-quantity-when-save-is-refused.spec.ts';
   const shown = {
     'qa-bootstrap': ['playwright.config.ts', 'tests/fixtures.ts', 'tests/seed.spec.ts', '.gitignore'],
-    'qa-browser': ['tests/fixtures.ts', 'tests/seed.spec.ts', spec],
+    'qa-browser': ['tests/fixtures.ts', 'tests/seed.spec.ts', 'tests/saving/keeps-typed-quantity-when-save-is-refused.spec.ts'],
+    'qa-api': ['tests/api/saving-a-draft.spec.ts'],
   };
   for (const [name, files] of Object.entries(shown)) {
     const example = read(`.github/skills/${name}/references/example.md`);
@@ -238,8 +201,9 @@ test('the Playwright examples show the files of the practice application', () =>
 });
 
 test('the workflow templates are safe to copy', () => {
+  const template = name => read(`.github/skills/qa-ci/assets/${name}`);
   for (const name of ['pr.yml', 'regression.yml']) {
-    const workflow = read(`.github/skills/qa-ci/assets/${name}`);
+    const workflow = template(name);
     const count = text => workflow.split(text).length - 1;
     for (const action of matches(workflow, /uses: (.+)/g)) assert.match(action, /^[\w-]+\/[\w-]+@[0-9a-f]{40} # v\d/, name);
     assert.ok(workflow.includes('\npermissions:\n  contents: read\n'), name);
@@ -247,5 +211,7 @@ test('the workflow templates are safe to copy', () => {
     assert.equal(count('\n    timeout-minutes:'), count('\n    runs-on:'), `${name}: every job needs a time limit`);
     assert.equal(count('persist-credentials: false'), count('uses: actions/checkout@'), `${name}: don't keep the token`);
   }
-  assert.doesNotMatch(read('.github/skills/qa-ci/assets/pr.yml'), /secrets\.|pull_request_target/);
+  assert.doesNotMatch(template('pr.yml'), /secrets\.|pull_request_target/);
+  // The build is checked before and after the tests. Otherwise a result could belong to another build.
+  assert.match(template('regression.yml'), /check-build\.sh\n[^]+npx playwright test [^]+check-build\.sh\n[^]+check_report\.py/);
 });

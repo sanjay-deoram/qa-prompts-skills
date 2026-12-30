@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const ci = !!process.env.CI;
+const deployed = process.env.BASE_URL; // A test environment. Without it, the tests start the application themselves.
 
 export default defineConfig({
   testDir: './tests',
@@ -12,11 +13,11 @@ export default defineConfig({
     ? [['list'], ['html', { open: 'never' }], ['json', { outputFile: 'reports/results.json' }]]
     : 'list',
   use: {
-    baseURL: 'http://127.0.0.1:4300',
+    baseURL: deployed || 'http://127.0.0.1:4300',
     trace: 'retain-on-failure', // Keeps the trace of the attempt that failed, even if the retry passes.
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
+  webServer: deployed ? undefined : {
     command: 'npm start',
     url: 'http://127.0.0.1:4300',
     reuseExistingServer: !ci,

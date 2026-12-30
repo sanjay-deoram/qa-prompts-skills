@@ -5,7 +5,7 @@ argument-hint: "[pull request checks, regression run or existing workflow]"
 ---
 # Run tests in CI
 
-Role: `qa-ci`. Load `qa-rules` first. Edit workflow and report files only. Don't start workflows, change repository settings or handle passwords.
+Load `qa-rules` first. Edit workflow and report files only. Don't start workflows, change repository settings or handle passwords.
 
 ## Read for the topic
 
@@ -16,7 +16,6 @@ Role: `qa-ci`. Load `qa-rules` first. Edit workflow and report files only. Don't
 | Playwright on GitLab, Azure DevOps or Jenkins | `playwright-best-practices` → `infrastructure-ci-cd/gitlab.md` or `infrastructure-ci-cd/other-providers.md` |
 | Splitting a slow Playwright suite | `playwright-best-practices` → `infrastructure-ci-cd/parallel-sharding.md` |
 | Which `dotnet test` options the project supports | `dotnet-test-runner` → `references/platform-detection.md` and `references/command-mode.md` |
-| Vitest reports | `vitest` → `references/features-reporters.md` |
 
 ## Steps
 

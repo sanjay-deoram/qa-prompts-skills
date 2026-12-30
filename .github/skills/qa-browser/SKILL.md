@@ -1,19 +1,19 @@
 ---
 name: qa-browser
-description: "Plan, write, fix or run Playwright tests: user journeys, keyboard use, accessibility, visual checks, sign-in and several users. Use when a test needs a real browser, when a Playwright test fails, or to turn a test plan into Playwright tests."
-argument-hint: "[journey, plan file or failing test] [expected result]"
+description: "Plan, write, fix or run Playwright tests: user journeys, keyboard use, accessibility, visual checks, sign-in and several users. Use when a test needs a real browser, when a Playwright test fails, or to turn a test plan or a manual test case into an automated test."
+argument-hint: "[journey, plan file, manual test case or failing test] [expected result]"
 ---
 # Test a journey in the browser
 
-Role: `qa-browser`. Load `qa-rules`, `playwright-cli` and `playwright-best-practices` first.
+Load `qa-rules`, `playwright-cli` and `playwright-best-practices` first.
 
-Keep browser tests for a few important journeys, and for keyboard use, focus and layout. Test the edge cases of a rule with unit or API tests.
+Keep browser tests for a few important journeys, and for keyboard use, focus and layout. Test the edge cases of a rule with `/qa-api`.
 
 ## Steps
 
 Follow Microsoft's plan, generate and heal workflow in `playwright-cli` → `references/test-generation.md`.
 
-1. **Plan** (section 1). Write `specs/<feature>.plan.md` from the requirement. Give each scenario a line `**Case ID:** DRAFT_E2E_01`.
+1. **Plan** (section 1). Write `specs/<feature>.plan.md` from the requirement or the manual test case. Give each scenario a line `**Case ID:** DRAFT_E2E_01`.
 2. **Generate** (section 2). Walk through one scenario at a time in the live page, starting from the seed test. Write one test per file, start its title with the case ID, and turn every `expect` line into an assertion.
 3. **Check what was saved** by reloading the page or reading it through the API. A message on the screen doesn't prove it.
 4. **Run** the new test, then the suite.
@@ -48,7 +48,7 @@ Follow Microsoft's plan, generate and heal workflow in `playwright-cli` → `ref
 ## Watch for
 
 - Never wait with `waitForTimeout()` or `networkidle`. Some chapters show them, but Microsoft's guide rules both out. Wait for something the user can see.
-- Call `page.route()` before the action that sends the request. A mocked response proves only what the page does with it.
+- Call `page.route()` before the action that sends the request. A mocked response proves only what the page does with it. Use `/qa-api` to check that the server really answers like that.
 - Saved logins contain live tokens. Keep `.auth/` and `.playwright-cli/` out of Git.
 - An automated accessibility scan finds only some of the problems. Also test the journey with the keyboard alone.
 - Mark a test `test.fixme` only after someone has confirmed the bug, and link the issue.

@@ -9,6 +9,10 @@ npx playwright install chromium
 npx playwright test
 ```
 
+```text
+/qa-browser Write the scenario DRAFT_E2E_01 from specs/saving-a-draft.plan.md and run it.
+```
+
 ## 1. The plan
 
 From `specs/saving-a-draft.plan.md`. The expected results come from the requirement.
@@ -132,7 +136,7 @@ The other person saves through the API, because this test is about what the seco
 
 ## 5. Check that the test works
 
-`npx playwright test` reports `4 passed`. The application has two faults that you can switch on. Each one makes this test fail:
+`npx playwright test tests/saving` reports `3 passed`: this test and the two other scenarios of the plan. The application has faults that you can switch on. Two of them make this test fail:
 
 | Start the tests with | Fault | Message |
 |---|---|---|

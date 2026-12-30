@@ -8,19 +8,19 @@ The repository is made up. It has an Angular application, a .NET API and Playwri
 
 ## What is tested today
 
-| Tests | Framework | Command | CI job | Required to merge |
+| Tests | Tool | Command | CI job | Required to merge |
 |---|---|---|---|---|
-| `web/src/**/*.spec.ts` | Angular 22, Vitest 5 | `npm test` | `web` in `pr.yml` | Yes |
-| `api/tests/Drafts.RuleTests` | .NET 10, xUnit v3, Microsoft.Testing.Platform | `dotnet test --solution Drafts.CI.slnf` | `api` in `pr.yml` | Yes |
-| `api/tests/Drafts.ApiTests` | The same | The same | **None.** The solution filter leaves it out. | No |
-| `e2e/` | Playwright 1.66 | `npx playwright test` | `e2e` in `nightly.yml` | No |
+| Browser: `e2e/` | Playwright 1.66 | `npx playwright test` | `e2e` in `nightly.yml` | No |
+| API: `api/tests/Drafts.ApiTests` | .NET 10, xUnit v3, Microsoft.Testing.Platform | `dotnet test --solution Drafts.CI.slnf` | **None.** The solution filter leaves it out. | No |
+| Developers' unit tests: `api/tests/Drafts.RuleTests` | The same | The same | `api` in `pr.yml` | Yes |
+| Developers' unit tests: `web/src/**/*.spec.ts` | Angular 22, Vitest 5 | `npm test` | `web` in `pr.yml` | Yes |
 
 ## The journey: saving a draft
 
 | Step | Code | Test that would fail if it broke |
 |---|---|---|
 | Type a quantity and save it | `web/src/app/draft-editor.ts:24` | `draft-editor.spec.ts:31` |
-| Tell the user that a save was refused | `web/src/app/draft-editor.ts:36` | None. The spec covers only a save that succeeds. |
+| Tell the user that a save was refused | `web/src/app/draft-editor.ts:36` | None. The browser tests cover only a save that succeeds. |
 | Refuse a save based on an old version | `api/src/Drafts.Api/Program.cs:23` | `DraftApiTests.cs:14`, which CI doesn't run |
 | All of it together | | `e2e/saving.spec.ts:8`, at night only |
 
@@ -32,11 +32,11 @@ The repository is made up. It has an Angular application, a .NET API and Playwri
 
 ## What to do first
 
-| | Task | Role and prompt |
+| | Task | Prompt |
 |---|---|---|
-| 1 | Run the API tests that already exist | `qa-dotnet`: `/qa-bootstrap CI never runs Drafts.ApiTests, because Drafts.CI.slnf leaves it out. Repair that.` |
-| 2 | Test how the page handles a refused save | `qa-angular`: `/qa-http Test the draft editor when a save is refused with a 409. The user must keep what they typed.` |
-| 3 | Let the nightly job fail | `qa-ci`: `/qa-ci Remove continue-on-error from nightly.yml. What do we have to fix first?` |
+| 1 | Run the API tests that already exist | `/qa-bootstrap CI never runs Drafts.ApiTests, because Drafts.CI.slnf leaves it out. Repair that.` |
+| 2 | Let the nightly job fail | `/qa-ci Remove continue-on-error from nightly.yml. What do we have to fix first?` |
+| 3 | Test what users see after a refused save | `/qa-browser Test the draft editor when a save is refused with a 409. The user must keep what they typed.` |
 
 ## Project facts to check and save
 
@@ -44,9 +44,8 @@ A part of the [facts file](../assets/qa-project.instructions.md). The .NET comma
 
 | Tests | Folder | Run all | Run one | CI job |
 |---|---|---|---|---|
-| Angular | `web` | `npm test` | `npx ng test --watch=false --include="**/draft-editor.spec.ts"` | `web` |
-| .NET unit | `api/tests/Drafts.RuleTests` | `dotnet test --project tests/Drafts.RuleTests` | add `--filter-class QuantityPolicyTests` | `api` |
-| .NET API and database | `api/tests/Drafts.ApiTests` | `dotnet test --project tests/Drafts.ApiTests` | add `--filter-class DraftApiTests` | none |
-| Playwright | `e2e` | `npx playwright test` | `npx playwright test saving` | `e2e`, at night |
+| Browser | `e2e` | `npx playwright test` | `npx playwright test saving` | `e2e`, at night |
+| API | `api/tests/Drafts.ApiTests` | `dotnet test --project tests/Drafts.ApiTests` | add `--filter-class DraftApiTests` | none |
+| Unit and component (developers) | `web` and `api/tests/Drafts.RuleTests` | `npm test` and `dotnet test --project tests/Drafts.RuleTests` | | `web` and `api` |
 
 Shared environments: unknown. `nightly.yml` uses `https://qa.example.com`, but nothing in the repository says who allows that.

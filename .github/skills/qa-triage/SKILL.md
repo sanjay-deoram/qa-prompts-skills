@@ -5,7 +5,7 @@ argument-hint: "[failed test, log, report or trace] [what changed]"
 ---
 # Find the cause of a failed test
 
-Role: `qa-reviewer` to work from logs and reports. To open a trace, repeat a test or fix it, use the role for that layer: `qa-angular`, `qa-dotnet` or `qa-browser`. Load `qa-rules` first.
+Load `qa-rules` first.
 
 ## Read for the failure
 
@@ -42,7 +42,6 @@ Role: `qa-reviewer` to work from logs and reports. To open a trace, repeat a tes
 | Tool | How |
 |---|---|
 | Playwright | `npx playwright test <file>:<line> --repeat-each=20`, then with `--workers=1` to rule out other tests |
-| Vitest 5 | `npx vitest run <file> --repeats=20`, and `--sequence.shuffle` to change the order |
 | .NET | Run the filtered test in a loop with `--no-build` |
 
 ## Watch for

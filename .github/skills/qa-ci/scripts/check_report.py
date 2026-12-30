@@ -1,10 +1,10 @@
 """Check that the required test cases ran and passed on the first attempt.
 
-    python3 check_report.py junit|trx|playwright REPORT MANIFEST
+    python3 check_report.py playwright|trx REPORT MANIFEST
 
-The manifest is a JSON file:
+The report is Playwright's JSON report or a .NET TRX file. The manifest is a JSON file:
 
-    {"required": ["DRAFT_API_02", "DRAFT_API_03"], "minimum": 20, "maxSkipped": 0}
+    {"required": ["DRAFT_API_02", "DRAFT_E2E_01"], "minimum": 20, "maxSkipped": 0}
 
     required     case IDs that must have passed. A test name starts with its case ID.
     minimum      fewest tests that must have passed (default: the number of required cases)
@@ -29,8 +29,8 @@ LEADING_ID = re.compile(rf"({CASE_ID})(?=$|[\s:]|_[A-Za-z])")
 # Everything that may stand before the root element. A DTD may not.
 XML_START = re.compile(r"\s*(?:<\?.*?\?>\s*|<!--.*?-->\s*)*<[A-Za-z]", re.S)
 
-# labels: parts of the name that may start with an ID. source: the test function or file.
-Case = namedtuple("Case", "labels source outcome project", defaults=[None])
+# source: the test function, or the file and line. Rows of one parameterised test share it.
+Case = namedtuple("Case", "name source outcome project", defaults=[None])
 
 
 class Blocked(Exception):
@@ -42,74 +42,8 @@ def need(condition, reason):
         raise Blocked(reason)
 
 
-def local(element):
-    return element.tag.rsplit("}", 1)[-1]
-
-
-def xml_root(data):
-    text = data.decode("utf-8-sig")
-    need(XML_START.match(text), "the report has a DTD or isn't XML")
-    return ET.fromstring(text)
-
-
-def xml_case(name, source, outcome):
-    need(name and name.strip(), "a test has no name")
-    method = name.partition("(")[0]
-    if re.search(r"\s", method):
-        return Case(name.split(" > "), source, outcome)  # Group > DRAFT_UI_01 keeps the quantity
-    return Case([method.rsplit(".", 1)[-1]], source, outcome)  # Shop.Tests.DRAFT_API_02_Refuses(row: 1)
-
-
-def junit_cases(root):
-    need(local(root) in ("testsuites", "testsuite"), "this isn't a JUnit report")
-    cases = []
-
-    def walk(suite):
-        found = Counter()
-        for child in suite:
-            if local(child) == "testsuite":
-                found += walk(child)
-            elif local(child) == "testcase":
-                marks = {local(mark) for mark in child}
-                outcome = ("flaky" if marks & {"flakyFailure", "flakyError", "rerunFailure", "rerunError"}
-                           else "failed" if marks & {"failure", "error"}
-                           else "skipped" if "skipped" in marks else "passed")
-                cases.append(xml_case(child.get("name"), child.get("classname"), outcome))
-                found[outcome] += 1
-        need(int(suite.get("tests", found.total())) == found.total()
-             and int(suite.get("skipped", found["skipped"])) == found["skipped"],
-             "the totals don't match the tests in the report")
-        if not found["failed"]:
-            need(not int(suite.get("failures", 0)) + int(suite.get("errors", 0)), "a test file or its setup failed")
-        return found
-
-    walk(root)
-    return cases
-
-
-def trx_cases(root):
-    need(local(root) == "TestRun", "this isn't a TRX report")
-    parts = {local(child): child for child in root}
-    summary, results = parts.get("ResultSummary"), parts.get("Results")
-    need(summary is not None and results is not None, "the TRX report is incomplete")
-    cases = []
-    for result in results:
-        need(local(result) == "UnitTestResult" and not any(local(child) == "InnerResults" for child in result),
-             "the TRX report has nested results, which this check doesn't support")
-        name = result.get("testName") or ""
-        outcome = {"Passed": "passed", "NotExecuted": "skipped"}.get(result.get("outcome"), "failed")
-        cases.append(xml_case(name, name.partition("(")[0], outcome))
-    found = Counter(case.outcome for case in cases)
-    if not found["failed"]:
-        need(summary.get("outcome") in ("Completed", "Passed"), "the test run didn't complete")
-    for counters in summary:
-        if local(counters) == "Counters":
-            need(int(counters.get("total", -1)) == len(cases) and int(counters.get("passed", -1)) == found["passed"],
-                 "the totals don't match the tests in the report")
-    return cases
-
-
-def playwright_cases(report):
+def playwright_cases(data):
+    report = json.loads(data)
     need(report["errors"] == [], "Playwright reported an error outside the tests")
     cases = []
 
@@ -125,7 +59,7 @@ def playwright_cases(report):
                         outcome = "passed"
                     else:
                         outcome = "failed" if test["status"] == "unexpected" else "flaky"
-                    cases.append(Case([spec["title"]], (spec["file"], spec["line"]), outcome, test["projectName"]))
+                    cases.append(Case(spec["title"], (spec["file"], spec["line"]), outcome, test["projectName"]))
             walk(suite.get("suites", []))
 
     walk(report["suites"])
@@ -134,11 +68,40 @@ def playwright_cases(report):
     return cases
 
 
-READERS = {
-    "junit": lambda data: junit_cases(xml_root(data)),
-    "trx": lambda data: trx_cases(xml_root(data)),
-    "playwright": lambda data: playwright_cases(json.loads(data)),
-}
+def local(element):
+    return element.tag.rsplit("}", 1)[-1]
+
+
+def trx_cases(data):
+    text = data.decode("utf-8-sig")
+    need(XML_START.match(text), "the report has a DTD or isn't XML")
+    root = ET.fromstring(text)
+    need(local(root) == "TestRun", "this isn't a TRX report")
+    parts = {local(child): child for child in root}
+    summary, results = parts.get("ResultSummary"), parts.get("Results")
+    need(summary is not None and results is not None, "the TRX report is incomplete")
+    cases = []
+    for result in results:
+        need(local(result) == "UnitTestResult" and not any(local(child) == "InnerResults" for child in result),
+             "the TRX report has nested results, which this check doesn't support")
+        name = result.get("testName") or ""
+        need(name.strip(), "a test has no name")
+        method = name.partition("(")[0]
+        # A display name starts with the ID. A method name can have its class in front: Shop.Tests.DRAFT_API_02_Refuses
+        label = name if re.search(r"\s", method) else method.rsplit(".", 1)[-1]
+        outcome = {"Passed": "passed", "NotExecuted": "skipped"}.get(result.get("outcome"), "failed")
+        cases.append(Case(label, method, outcome))
+    found = Counter(case.outcome for case in cases)
+    if not found["failed"]:
+        need(summary.get("outcome") in ("Completed", "Passed"), "the test run didn't complete")
+    for counters in summary:
+        if local(counters) == "Counters":
+            need(int(counters.get("total", -1)) == len(cases) and int(counters.get("passed", -1)) == found["passed"],
+                 "the totals don't match the tests in the report")
+    return cases
+
+
+READERS = {"playwright": playwright_cases, "trx": trx_cases}
 
 
 def read_manifest(manifest, kind):
@@ -171,10 +134,10 @@ def check(kind, data, manifest):
 
     sources, ran_in = defaultdict(set), defaultdict(set)
     for case in cases:
-        if case.outcome == "passed":
-            for match in filter(None, map(LEADING_ID.match, case.labels)):
-                sources[match[1]].add(case.source)
-                ran_in[match[1]].update({None, case.project})
+        found = LEADING_ID.match(case.name)
+        if case.outcome == "passed" and found:
+            sources[found[1]].add(case.source)
+            ran_in[found[1]].update({None, case.project})
     missing = [case + (f" in {project}" if project else "")
                for case in required for project in projects if project not in ran_in[case]]
     need(not missing, "required cases didn't run: " + ", ".join(missing))
@@ -185,7 +148,7 @@ def check(kind, data, manifest):
 
 def main(arguments):
     if len(arguments) != 3 or arguments[0] not in READERS:
-        print("Usage: python3 check_report.py junit|trx|playwright REPORT MANIFEST", file=sys.stderr)
+        print("Usage: python3 check_report.py playwright|trx REPORT MANIFEST", file=sys.stderr)
         return 2
     kind, report, manifest = arguments[0], Path(arguments[1]), Path(arguments[2])
     try:

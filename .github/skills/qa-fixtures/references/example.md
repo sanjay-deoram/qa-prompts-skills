@@ -1,7 +1,8 @@
 # Example: test accounts for parallel runs
 
 ```text
-/qa-fixtures Our tests share one editor account and fail when they run in parallel. Design accounts and drafts for two runs at the same time.
+/qa-fixtures Our tests share one editor account and fail when they run in parallel.
+Design accounts and drafts for two runs at the same time.
 ```
 
 **Why they fail:** every worker signs in as `editor@test.example`. The application allows one session for each account, so each sign-in ends the previous one.
@@ -59,11 +60,11 @@ export const test = base.extend<{}, { editor: Editor }>({
 
 `/test-accounts` stands for whatever your test environment offers, such as an admin API or a script.
 
-**Next step:** choose the role `qa-browser` and paste `/qa-browser Add this fixture and use it in tests/saving. Show that two runs at the same time pass.`
+**Next step:** `/qa-browser Add this fixture and use it in tests/saving. Show that two runs at the same time pass.`
 
 ## Does it work?
 
-Yes. Someone ran it against a small stand-in for the account service with Playwright 1.66:
+Yes. It was run against a small stand-in for the account service with Playwright 1.66:
 
 | Try | Result |
 |---|---|

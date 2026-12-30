@@ -4,11 +4,13 @@
 //   node server.mjs                        then open http://127.0.0.1:4300
 //   BUG=lost-input node server.mjs         a refused save clears what the user typed
 //   BUG=silent-overwrite node server.mjs   the API answers 409 but stores the change anyway
-//   BUG=flaky node server.mjs              every fourth save fails with 503, starting with the first
+//   BUG=wrong-limit node server.mjs        the API refuses 100, the highest quantity allowed
+//   BUG=flaky node server.mjs              every fifth save fails with 503, starting with the first
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 
 const bug = process.env.BUG;
+const highest = bug === 'wrong-limit' ? 99 : 100;
 const drafts = new Map();
 let saves = 0;
 
@@ -51,7 +53,7 @@ const page = id => `<!doctype html>
 async function api(request, id) {
   const text = await new Response(request).text();
   const { quantity, version } = text ? JSON.parse(text) : {};
-  const valid = Number.isInteger(quantity) && quantity >= 1 && quantity <= 100;
+  const valid = Number.isInteger(quantity) && quantity >= 1 && quantity <= highest;
   if (request.method === 'POST' && !id) return valid ? [201, createDraft(quantity)] : [400, { code: 'invalid_quantity' }];
 
   const draft = drafts.get(id);
@@ -59,7 +61,7 @@ async function api(request, id) {
   if (request.method === 'GET') return [200, draft];
   if (request.method === 'DELETE') return drafts.delete(id), [200, {}];
   if (request.method !== 'PUT') return [405, { code: 'method_not_allowed' }];
-  if (bug === 'flaky' && saves++ % 4 === 0) return [503, { code: 'unavailable' }];
+  if (bug === 'flaky' && saves++ % 5 === 0) return [503, { code: 'unavailable' }];
   if (!valid) return [400, { code: 'invalid_quantity' }];
 
   const conflict = version !== draft.version;

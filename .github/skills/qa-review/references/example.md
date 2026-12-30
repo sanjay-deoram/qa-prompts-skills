@@ -1,7 +1,8 @@
 # Example: a test that passes but proves little
 
 ```text
-/qa-review Would tests/conflict.spec.ts catch it if a refused save lost the user's work? Don't change anything.
+/qa-review Would tests/conflict.spec.ts catch it if a refused save lost the user's work?
+Don't change anything.
 ```
 
 **Requirement:** a save based on an old version is refused, and nobody's work may be lost.
@@ -36,4 +37,4 @@
 
 ## Was the review right?
 
-Yes. Someone ran this test in the practice application, `examples/draft-editor`. It passed on the correct version, with `BUG=lost-input` and with `BUG=silent-overwrite`. The improved test in the `/qa-browser` example fails with either fault.
+Yes. This test was run in the practice application, `examples/draft-editor`. It passed on the correct version, with `BUG=lost-input` and with `BUG=silent-overwrite`. The improved test in the `/qa-browser` example fails with either fault.

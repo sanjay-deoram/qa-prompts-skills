@@ -1,6 +1,11 @@
 # Example: a small Playwright setup
 
-This is the setup of the practice application in `examples/draft-editor` in this kit's repository. Its tests run with these files as they are.
+```text
+/qa-bootstrap This repository has no Playwright tests.
+Show me what you want to add, then wait for my approval.
+```
+
+This is the setup of the practice application in `examples/draft-editor` in this kit's repository. Its browser and API tests run with these files as they are.
 
 `playwright.config.ts`:
 
@@ -8,6 +13,7 @@ This is the setup of the practice application in `examples/draft-editor` in this
 import { defineConfig, devices } from '@playwright/test';
 
 const ci = !!process.env.CI;
+const deployed = process.env.BASE_URL; // A test environment. Without it, the tests start the application themselves.
 
 export default defineConfig({
   testDir: './tests',
@@ -19,11 +25,11 @@ export default defineConfig({
     ? [['list'], ['html', { open: 'never' }], ['json', { outputFile: 'reports/results.json' }]]
     : 'list',
   use: {
-    baseURL: 'http://127.0.0.1:4300',
+    baseURL: deployed || 'http://127.0.0.1:4300',
     trace: 'retain-on-failure', // Keeps the trace of the attempt that failed, even if the retry passes.
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
+  webServer: deployed ? undefined : {
     command: 'npm start',
     url: 'http://127.0.0.1:4300',
     reuseExistingServer: !ci,
@@ -31,7 +37,9 @@ export default defineConfig({
 });
 ```
 
-Change `baseURL`, `webServer.command` and `webServer.url` to match your application. For an Angular application that is usually `npm start` and `http://localhost:4200`.
+Change the address and `webServer.command` to match your application. For an Angular application that is usually `http://localhost:4200` and `npm start`.
+
+To run the same tests against a deployed test environment, set `BASE_URL`: `BASE_URL=https://qa.example.com npx playwright test`.
 
 `tests/fixtures.ts` prepares the data and opens the page:
 
@@ -87,4 +95,4 @@ test-results/
 | An empty run fails | `npx playwright test --grep NOPE` | `Error: No tests found` |
 | A forgotten `test.only` fails in CI | Add `.only`, run with `CI=1` and remove it | `item focused with '.only' is not allowed` |
 
-In PowerShell, set the variable first: `$env:CI = '1'`.
+In PowerShell, set a variable first: `$env:CI = '1'`.

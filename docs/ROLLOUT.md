@@ -102,7 +102,7 @@ Tested on a Mac in December 2026:
 | VS Code 1.151, browser version | The agent and all 17 skills appear with the kit alone, next to a project and as a copy. With a copy and a clone together, the agent appears twice. |
 | Copilot CLI 1.0.129 | The agent, the shared rules, all skills and the project facts load, with the kit next to the project and as a copy. The rules for test files load with a copy only. |
 | Copy commands | `cp -R`, and `Copy-Item` in PowerShell 7.7, add the kit and keep the files that the project already has. |
-| Practice application | Vitest 5, Playwright 1.66 with Chromium and k6 2.4, on Node.js 22 and 25: all tests pass, also against a deployed copy. Every fault makes the listed tests fail. |
+| Practice application | Vitest 5, Playwright 1.66 with Chromium and k6 2.4, on Node.js 22 and 25: all tests pass, also against a deployed copy. Every fault makes the listed tests fail. In Firefox, WebKit and two phone profiles, all tests pass except the keyboard test in WebKit, where Tab works as in Safari. |
 | TypeScript examples | Vitest 4 and 5, Angular 21 and 22, and React 19: all tests pass, and every listed fault makes the named test fail. |
 | C# examples | .NET 10 and .NET 11, with xUnit v3 on Microsoft.Testing.Platform and xUnit v2 on VSTest: all tests pass. On .NET 10, every listed fault makes the named test fail. |
 | Report check | It accepts complete reports from Playwright, Vitest, Angular and .NET. It blocks when a required case is missing, skipped, failed or flaky. |

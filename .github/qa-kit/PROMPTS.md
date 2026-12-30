@@ -6,7 +6,7 @@
 |---|---|
 | know what is tested today | [`/qa-audit`](#qa-audit) |
 | set up tests where there are none | [`/qa-bootstrap`](#qa-bootstrap) |
-| decide what to test for a ticket, with edge cases and errors | [`/qa-plan`](#qa-plan) |
+| plan tests from a ticket or acceptance criteria, with edge cases and errors | [`/qa-plan`](#qa-plan) |
 | know which manual test cases to automate | [`/qa-plan`](#qa-plan) |
 | do regression testing: know what to retest after a change | [`/qa-regression`](#qa-regression) |
 | look around a page or reproduce a bug | [`/qa-explore`](#qa-explore) |
@@ -16,7 +16,8 @@
 | know whether our mocks still match the real API | [`/qa-mock`](#qa-mock) |
 | write integration or API tests, or test a permission | [`/qa-api`](#qa-api) |
 | write end-to-end tests, or check accessibility | [`/qa-browser`](#qa-browser) |
-| do smoke testing after a deployment | [`/qa-smoke`](#qa-smoke) |
+| do visual, cross-browser or mobile testing, or basic security checks | [`/qa-browser`](#qa-browser) |
+| do smoke or sanity testing after a deployment | [`/qa-smoke`](#qa-smoke) |
 | do load, stress or performance testing | [`/qa-load`](#qa-load) |
 | show a bug with a failing test before it is fixed | [`/qa-tdd`](#qa-tdd) |
 | stop tests from fighting over data or accounts | [`/qa-fixtures`](#qa-fixtures) |
@@ -255,7 +256,7 @@ A reader gets 403 and nothing is stored. Without a sign-in it is 401.
 
 ### /qa-browser
 
-**End-to-end tests** in the browser with Playwright.
+**End-to-end tests** in the browser with Playwright, also for accessibility, visual changes, other browsers and phones.
 
 ```text
 /qa-browser Write the scenario DRAFT_E2E_01 from specs/saving-a-draft.plan.md and run it.
@@ -277,6 +278,11 @@ Repair the test and run it.
 ```text
 /qa-browser Check that people can edit a draft with the keyboard alone,
 and scan the page for accessibility problems.
+```
+
+```text
+/qa-browser Also run the tests for saving a draft in Firefox, in Safari and on a phone screen.
+Tell me what differs. Don't change a check to make it pass.
 ```
 
 **You get:** a Playwright test written from the live page, its result, and the faults it catches.

@@ -220,7 +220,9 @@ test('the workflow templates are safe to copy', () => {
     assert.equal(count('persist-credentials: false'), count('uses: actions/checkout@'), `${name}: don't keep the token`);
   }
   assert.doesNotMatch(template('pr.yml'), /secrets\.|pull_request_target/);
-  assert.match(template('smoke.yml'), /check-build\.sh\n[^]+npx playwright test [^]+check_report\.py/);
+  assert.match(template('smoke.yml'), /check-build\.sh\n[^]+npx playwright test --grep @smoke\n[^]+check_report\.py/);
+  assert.match(template('smoke.yml'), /\n      build:.*\n.*\n        required: true\n/, 'smoke.yml: the caller must name the build');
+  assert.match(template('smoke.yml'), /\n      QA_PASSWORD:.*\n        required: true\n/, 'smoke.yml: the caller must pass the password');
   // The build is checked before and after the tests. Otherwise a result could belong to another build.
   assert.match(template('regression.yml'), /check-build\.sh\n[^]+npx playwright test [^]+check-build\.sh\n[^]+check_report\.py/);
 });

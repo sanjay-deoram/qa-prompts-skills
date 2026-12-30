@@ -1,6 +1,6 @@
 ---
 name: qa-plan
-description: "Turn a requirement, ticket or user story into a short test plan based on risk: what could go wrong, edge cases, errors, and the cheapest level that would catch each one. Use when asked what to test, for test cases or scenarios, for edge cases, for a test strategy, or which manual test cases to automate."
+description: "Turn a ticket, user story or acceptance criteria into a short test plan based on risk: what could go wrong, edge cases, errors, and the cheapest level that would catch each one. Use when asked what to test, for test cases or scenarios, for a test strategy, or which manual test cases to automate."
 argument-hint: "[requirement, ticket or manual test cases] [relevant files]"
 ---
 # Plan the tests for a change

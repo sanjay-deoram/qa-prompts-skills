@@ -1,6 +1,6 @@
 ---
 name: qa-browser
-description: "Plan, write, fix or run end-to-end tests in the browser with Playwright: user journeys, keyboard use, accessibility, visual checks, sign-in and several users. Use when a test needs a real browser, when a Playwright test fails, or to turn a test plan or a manual test case into an automated test."
+description: "Plan, write, fix or run end-to-end tests in the browser with Playwright: user journeys, keyboard use, accessibility, visual checks, other browsers, phones, sign-in and several users. Use when a test needs a real browser, when a Playwright test fails, or to automate a test plan or a manual test case."
 argument-hint: "[journey, plan file, manual test case or failing test] [expected result]"
 ---
 # Test a journey in the browser
@@ -54,6 +54,8 @@ Follow Microsoft's plan, generate and heal workflow in `playwright-cli` → `ref
 - Call `page.route()` before the action that sends the request. A mocked response proves only what the page does with it. Use `/qa-api` to check that the server really answers like that.
 - Saved logins contain live tokens. Keep `.auth/` and `.playwright-cli/` out of Git.
 - An automated accessibility scan finds only some of the problems. Also test the journey with the keyboard alone.
+- In WebKit on a Mac, Tab stops only at fields and menus, [as in Safari](https://support.apple.com/guide/safari/keyboard-shortcuts-and-gestures-cpsh003/mac). Press `Alt+Tab` there to reach buttons, checkboxes and links. Otherwise a keyboard test fails although the page is fine.
+- Playwright tests WebKit, the engine of Safari, not Safari itself. A phone profile copies a phone's screen, touch and browser name, not the phone. Say so in the report, and suggest a real device where the difference matters.
 - Mark a test `test.fixme` only after someone has confirmed the bug, and link the issue.
 - PowerShell needs `$env:PLAYWRIGHT_HTML_OPEN = 'never'` on its own line, before the command.
 

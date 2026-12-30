@@ -19,7 +19,7 @@ The testing advice comes from the makers of the tools. The kit includes exact co
 | | [`/qa-component`](.github/qa-kit/PROMPTS.md#qa-component) | **Component tests** for a form, a message or a route in Angular, React or Vue |
 | | [`/qa-mock`](.github/qa-kit/PROMPTS.md#qa-mock) | **Tests with mocks** for error handling: refused, slow and lost answers |
 | | [`/qa-api`](.github/qa-kit/PROMPTS.md#qa-api) | **Integration and API tests** for permissions, validation and what is stored |
-| | [`/qa-browser`](.github/qa-kit/PROMPTS.md#qa-browser) | **End-to-end tests** of a user journey with Playwright, also for accessibility |
+| | [`/qa-browser`](.github/qa-kit/PROMPTS.md#qa-browser) | **End-to-end tests** of a user journey with Playwright, also for accessibility, visual changes, other browsers and phones |
 | | [`/qa-smoke`](.github/qa-kit/PROMPTS.md#qa-smoke) | **Smoke tests:** a few quick checks after every deployment |
 | | [`/qa-load`](.github/qa-kit/PROMPTS.md#qa-load) | **Load tests** with k6: is it still fast when many people use it? |
 | | [`/qa-tdd`](.github/qa-kit/PROMPTS.md#qa-tdd) | One failing test that shows a bug before it is fixed |

@@ -42,6 +42,7 @@ Load `qa-rules` first.
 | Tool | How |
 |---|---|
 | Playwright | `npx playwright test <file>:<line> --repeat-each=20`, then with `--workers=1` to rule out other tests |
+| Vitest 5 | `npx vitest run <file> --repeats=20`, and `--sequence.shuffle` to change the order |
 | .NET | Run the filtered test in a loop with `--no-build` |
 
 ## Watch for

@@ -1,17 +1,21 @@
 # Contributing
 
-To change the kit, you need Node.js 22 or newer, Python 3.10 or newer and Git. The tests need no packages.
+To change the kit, you need Node.js 22.12 or newer, Python 3.10 or newer and Git. The kit's own tests need no packages.
+
+What you contribute is published under the kit's [MIT licence](LICENSE).
 
 ## What belongs here
 
-The kit is for QA automation engineers: planning tests, automating them in the browser and through the API, test data, reviews, failed tests and CI. Leave out what developers do, such as unit tests, component tests and changes to the application.
+Everything that a QA automation engineer does: planning tests, writing every kind of test, test data, reviews, failed tests and CI. Leave out changes to the application itself.
+
+There is one agent, and there is one skill for each kind of work. Before you add a skill, check whether the topic fits into one that exists.
 
 ## Where things are
 
 | Folder | Contents |
 |---|---|
 | `.github/agents` | The agent |
-| `.github/skills` | The 11 skills that people call with `/qa-`, and `qa-rules`, which all of them share |
+| `.github/skills` | The 17 skills that people call with `/qa-`, and `qa-rules`, which all of them share |
 | `.github/instructions` | Rules that apply by themselves when someone edits a test file |
 | `.github/qa-kit` | The guides that people need for their daily work |
 | `.agents` | Exact copies of the providers' skills, their versions and licences |
@@ -19,7 +23,7 @@ The kit is for QA automation engineers: planning tests, automating them in the b
 | `docs` | The rollout guide |
 | `scripts`, `tests` | Tools and tests for this repository |
 
-Teams can copy the whole folders `.agents` and `.github` into their own repositories. So put nothing there that belongs only to this one, such as a workflow. Guides in `.github` link only to files in these two folders.
+Teams can copy the whole folders `.agents` and `.github` into their own repositories. So put nothing there that belongs only to this one, such as a workflow. Guides in `.github` link only to files in these two folders, and `.github/qa-kit/LICENSE` is a copy of `LICENSE`.
 
 ## Change the agent or a skill
 
@@ -45,8 +49,12 @@ After a change to the practice application, run its own tests too, without a fau
 cd examples/draft-editor
 npm ci
 npx playwright install chromium
+npx vitest run
 npx playwright test
+k6 run k6/scripts/saving-a-draft.js   # while "npm start" runs in another terminal
 ```
+
+Its [README](examples/draft-editor/README.md#switch-on-a-fault) says which tests each fault must break.
 
 ## Update a provider's skill
 

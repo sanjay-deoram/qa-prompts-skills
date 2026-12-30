@@ -7,20 +7,32 @@ Newest first. You get these changes with `git pull`. If your repository has a co
 **New**
 
 - One agent, `qa-automation-engineer`, for all the work. Before, you had to choose between six roles.
-- `/qa-api` tests an API with Playwright too, not only in C#.
-- `/qa-plan` says which manual test cases are worth automating, and `/qa-browser` automates them.
-- Exact copies of eight provider skills. Copilot can now read them. Before, the kit only linked to them.
+- A skill for every kind of testing. New are `/qa-smoke`, `/qa-load` with k6, `/qa-tdd` and `/qa-explore`.
+- Component tests for React and Vue, not only for Angular
+- `/qa-api` tests an API with Playwright too, not only in C#. `/qa-mock` also works in the browser and in C#.
+- `/qa-plan` has a checklist for edge cases and errors, and says which manual test cases are worth automating.
+- Exact copies of 14 provider skills. Copilot can now read them. Before, the kit only linked to its sources.
 - Rules for test files that apply by themselves, and a page of project facts for each repository
-- A worked example for every skill, and a practice application with browser tests, API tests and faults that you can switch on
+- A worked example for every skill, and a practice application with unit, API, end-to-end, smoke and load tests and faults that you can switch on
+- A workflow template for smoke tests after every deployment
+- The MIT licence: anyone can use, change and share the kit free of charge.
 
 **Changed**
 
-- The kit covers the work of a QA automation engineer and nothing else. Unit and component tests are left to the developers.
+- Some skills have a new name:
+
+  | Before | Now |
+  |---|---|
+  | `qa-angular` | `/qa-component`, and `/qa-unit` for functions |
+  | `qa-http`, `qa-contract` | `/qa-mock` |
+  | `qa-xunit` | `/qa-unit` |
+  | `qa-environment` | `/qa-ci` |
+
 - There is nothing to install any more. Clone the repository and open it next to your project.
 - The skills are shorter and refer to the provider's skill instead of repeating it.
 - Copilot may use a shared test environment if its owner has allowed it in the project facts. Before, this was never allowed. Production is still never allowed.
 - The template for a regression run needs one script of your own instead of five.
-- The report check moved to `.github/skills/qa-ci/scripts/check_report.py`. It reads reports from Playwright and .NET, no longer JUnit files, and can require a case in several browsers.
+- The report check moved to `.github/skills/qa-ci/scripts/check_report.py`. It can now require a case in several browsers.
 
 **Removed**
 

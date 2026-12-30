@@ -1,6 +1,6 @@
 ---
 name: qa-api
-description: "Write, fix or run API tests with Playwright or in C#: responses, validation, permissions, error answers, stored data, and outdated or simultaneous updates. Use when a test should send real HTTP requests without opening a browser."
+description: "Write, fix or run API and integration tests with Playwright or in C#: responses, validation, permissions, error answers, what is stored in the database, and outdated or simultaneous updates. Use when a test should send real HTTP requests to a running API without opening a browser."
 argument-hint: "[endpoint] [who calls it] [expected response and stored result]"
 ---
 # Test an API
@@ -33,6 +33,7 @@ If the project already has API tests, keep its way.
 | Somebody else's record | 403 or 404, as agreed, and no data in the answer |
 | A save based on an old version | 409, and the newer data is still stored |
 | The same request twice | One result, if the API promises that |
+| A service behind the API is slow or down | An error that the client can handle, and nothing half stored. In C#, `ConfigureTestServices` can replace that service. |
 
 ## C# tests that start the application
 
@@ -47,7 +48,7 @@ If the project already has API tests, keep its way.
 - A server can answer 409 and still store the change. Only a fresh read catches that.
 - Playwright's `request` doesn't fail on a 4xx or 5xx answer. Check the status yourself.
 - The `request` fixture has its own cookies. `page.request` shares those of the page.
-- If a browser test mocks this endpoint, compare the mock with the real answer: status, field names and error body.
+- If a browser test mocks this endpoint, compare the mock with the real answer: status, field names and error body. `/qa-mock` has the steps.
 - One save after another shows that old data is refused. It doesn't show what happens when two saves overlap. For that, both requests must reach the same point before either finishes. If the application offers no way to do that, report the gap instead of adding a sleep.
 - **VSTest passes an empty run.** If a filter matches nothing, `dotnet test` exits with 0. Add `-- RunConfiguration.TreatNoTestsAsError=true`. The newer Microsoft.Testing.Platform fails with exit code 8.
 - **xUnit v3 4.x on the .NET 10 SDK or later** needs `"test": { "runner": "Microsoft.Testing.Platform" }` in `global.json`. The setting affects every test project in the repository, so ask before you add it.

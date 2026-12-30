@@ -1,5 +1,5 @@
 # Test checks for pull requests.
-# Copy this file to .github/workflows/qa-pr.yml, delete the job you don't need and
+# Copy this file to .github/workflows/qa-pr.yml, delete the jobs you don't need and
 # adjust every line marked CHANGE. The pipeline guide in this skill explains each step.
 name: QA pull request
 
@@ -15,6 +15,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Unit and component tests in TypeScript
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15 # CHANGE
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json # CHANGE: the file that sets your Node.js version
+          cache: npm
+      - run: npm ci
+      # CHANGE: this is the command for Angular. The guide has the one for Vitest without Angular.
+      - name: Run the tests
+        run: npx ng test --watch=false --reporters=default --reporters=junit --output-file="$RUNNER_TEMP/unit.xml"
+      - name: Check the required cases
+        run: python3 .github/qa/check_report.py junit "$RUNNER_TEMP/unit.xml" .github/qa/unit.json
+
   # Playwright: browser tests, and API tests in TypeScript
   playwright:
     runs-on: ubuntu-latest
@@ -44,7 +63,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # API tests in C#
+  # Unit and API tests in C#
   dotnet:
     runs-on: ubuntu-latest
     timeout-minutes: 15 # CHANGE

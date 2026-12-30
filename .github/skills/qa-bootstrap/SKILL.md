@@ -1,7 +1,7 @@
 ---
 name: qa-bootstrap
-description: "Set up a first working test project where one is missing: Playwright for browser and API tests, or a C# project for API tests. Use when a repository has no tests of that kind, or when its tests exist but aren't found or run."
-argument-hint: "[browser or API tests] [application or project]"
+description: "Set up a first working test project where one is missing: unit and component tests with Vitest or Angular, unit and API tests in C#, or browser and API tests with Playwright. Use when a repository has no tests of that kind, or when its tests exist but aren't found or run."
+argument-hint: "[kind of tests] [application or project]"
 ---
 # Set up a first test project
 
@@ -11,8 +11,13 @@ Load `qa-rules` first.
 
 | Missing | Reference |
 |---|---|
+| Unit tests in TypeScript | `vitest` → `references/core-config.md` |
+| Unit and component tests in Angular | `angular-developer` → `references/testing-fundamentals.md` |
+| Component tests in React or Vue | `playwright-component-testing` → `references/gallery-spec.md` |
+| Unit and API tests in C# | `test-authoring` → `references/scaffold-dotnet-test-project.md` |
 | Browser tests, or API tests in TypeScript | `playwright-cli` → `references/test-generation.md`, sections 1.1 and 1.2, then `playwright-best-practices` → `core/configuration.md` |
-| API tests in C# | `test-authoring` → `references/scaffold-dotnet-test-project.md` |
+
+A load test needs no project. `/qa-load` adds one script.
 
 ## Steps
 
@@ -25,8 +30,11 @@ Load `qa-rules` first.
 
 ## Watch for
 
+- Keep a Karma or Jest setup that works. [Moving to Vitest](https://angular.dev/guide/testing/migrating-to-vitest) is a task of its own.
+- Vitest and Playwright both look for `*.spec.ts`. Give each its own folder or file pattern, or one tries to run the other's tests.
 - `npm init playwright@latest` can also add example tests and a GitHub workflow. Leave out what the team doesn't want.
 - With xUnit v3 4.x, `dotnet test` needs `"test": { "runner": "Microsoft.Testing.Platform" }` in `global.json`.
+- With `reuseExistingServer`, Playwright uses whatever already answers on that address, even another application. If the tests see a strange page, check the port first.
 - Add `test-results/`, `playwright-report/`, `.playwright-cli/` and `.auth/` to `.gitignore`.
 
 ## Return

@@ -31,7 +31,7 @@ People change the quantity of a draft and save it. Two people can have the same 
 **File:** `tests/saving/says-when-draft-was-not-saved.spec.ts`
 
 **Steps:**
-  1. The service is unavailable
+  1. The service is down, or the connection is lost
   2. Type 12 and select Save
     - expect: the message "Not saved. Try again." appears
     - expect: the field still shows 12

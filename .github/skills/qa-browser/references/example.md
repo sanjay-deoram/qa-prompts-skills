@@ -1,6 +1,6 @@
 # Example: a refused save must keep the user's work
 
-These files are in `examples/draft-editor` in this kit's repository, together with the application they test. You need Node.js 22 or newer:
+These files are in `examples/draft-editor` in this kit's repository, together with the application they test. You need Node.js 22.12 or newer:
 
 ```sh
 cd examples/draft-editor
@@ -42,8 +42,8 @@ From `specs/saving-a-draft.plan.md`. The expected results come from the requirem
 `tests/fixtures.ts`:
 
 ```ts
-import { test as base } from '@playwright/test';
-export { expect } from '@playwright/test';
+import { expect, test as base } from '@playwright/test';
+export { expect };
 
 type Draft = { id: string; quantity: number; version: number };
 
@@ -51,6 +51,7 @@ export const test = base.extend<{ draft: Draft }>({
   // Every test gets its own draft, so tests can run in parallel. It is removed even if the test fails.
   draft: async ({ request }, use) => {
     const response = await request.post('/api/drafts', { data: { quantity: 10 } });
+    await expect(response, 'create a draft').toBeOK();
     const draft: Draft = await response.json();
     await use(draft);
     await request.delete(`/api/drafts/${draft.id}`);
@@ -136,7 +137,7 @@ The other person saves through the API, because this test is about what the seco
 
 ## 5. Check that the test works
 
-`npx playwright test tests/saving` reports `3 passed`: this test and the two other scenarios of the plan. The application has faults that you can switch on. Two of them make this test fail:
+`npx playwright test tests/saving` reports `4 passed`: this test and the other scenarios of the plan. The application has faults that you can switch on. Two of them make this test fail:
 
 | Start the tests with | Fault | Message |
 |---|---|---|

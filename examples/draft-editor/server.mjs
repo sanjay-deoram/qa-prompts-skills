@@ -4,15 +4,19 @@
 //   node server.mjs                        then open http://127.0.0.1:4300
 //   BUG=lost-input node server.mjs         a refused save clears what the user typed
 //   BUG=silent-overwrite node server.mjs   the API answers 409 but stores the change anyway
-//   BUG=wrong-limit node server.mjs        the API refuses 100, the highest quantity allowed
+//   BUG=wrong-limit node server.mjs        100 is refused, although it is allowed
+//   BUG=silent-failure node server.mjs     the page says nothing when the connection is lost
+//   BUG=slow-under-load node server.mjs    every save waits until the one before it is finished
 //   BUG=flaky node server.mjs              every fifth save fails with 503, starting with the first
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
+import { setTimeout as wait } from 'node:timers/promises';
+import { isValidQuantity } from './quantity.mjs';
 
 const bug = process.env.BUG;
-const highest = bug === 'wrong-limit' ? 99 : 100;
 const drafts = new Map();
 let saves = 0;
+let lastSave = Promise.resolve();
 
 function createDraft(quantity) {
   const draft = { id: randomUUID().slice(0, 8), quantity, version: 1 };
@@ -40,7 +44,7 @@ const page = id => `<!doctype html>
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const body = JSON.stringify({ quantity: field.valueAsNumber, version: draft.version });
-    const response = await fetch(url, { method: 'PUT', body });
+    const response = await fetch(url, { method: 'PUT', body })${bug === 'silent-failure' ? '' : '.catch(() => ({}))'};
     if (response.ok) draft = await response.json();
     if (!response.ok && ${bug === 'lost-input'}) field.value = draft.quantity;
     message.role = response.ok ? 'status' : 'alert';
@@ -53,7 +57,7 @@ const page = id => `<!doctype html>
 async function api(request, id) {
   const text = await new Response(request).text();
   const { quantity, version } = text ? JSON.parse(text) : {};
-  const valid = Number.isInteger(quantity) && quantity >= 1 && quantity <= highest;
+  const valid = isValidQuantity(quantity);
   if (request.method === 'POST' && !id) return valid ? [201, createDraft(quantity)] : [400, { code: 'invalid_quantity' }];
 
   const draft = drafts.get(id);
@@ -63,6 +67,7 @@ async function api(request, id) {
   if (request.method !== 'PUT') return [405, { code: 'method_not_allowed' }];
   if (bug === 'flaky' && saves++ % 5 === 0) return [503, { code: 'unavailable' }];
   if (!valid) return [400, { code: 'invalid_quantity' }];
+  if (bug === 'slow-under-load') await (lastSave = lastSave.then(() => wait(100)));
 
   const conflict = version !== draft.version;
   if (!conflict || bug === 'silent-overwrite') Object.assign(draft, { quantity, version: draft.version + 1 });

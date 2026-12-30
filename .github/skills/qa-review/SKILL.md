@@ -18,6 +18,7 @@ The review is worth more in a new chat, where you don't know the author's argume
 | Do the assertions check enough? | `test-review` → `references/assertion-quality.md` |
 | What is wrong with this suite? | `test-review` → `references/test-anti-patterns.md` |
 | Details of the language | `test-review` → `references/lang-typescript.md` or `references/lang-dotnet.md` |
+| Angular tests | `angular-developer` → `references/testing-fundamentals.md` |
 | Playwright tests | `playwright-best-practices` → `core/locators.md`, `core/assertions-waiting.md` and `core/fixtures-hooks.md` |
 
 ## Steps
@@ -25,8 +26,9 @@ The review is worth more in a new chat, where you don't know the author's argume
 1. **Settle the scope:** named tests, files, or a diff. If you have none of these, ask.
 2. **Read the requirement first,** then the application code, then the test. Starting with the test makes its version of the truth look right.
 3. **For each important test, describe one broken version of the application that would still pass.** That is a gap. If you can't find one, name the assertion that rules it out.
-4. **Look for what the change removed:** deleted or skipped tests, weaker assertions, `test.only`, new retries, longer timeouts and snapshots accepted without a reason.
-5. **Check the housekeeping:** tests that depend on each other or on shared data, missing clean-up, and real names, passwords or tokens in test data.
+4. **Look for what is missing:** edge cases, errors, and a mock that answers in a way the real service never does. `/qa-mock` compares mocks with the real API.
+5. **Look for what the change removed:** deleted or skipped tests, weaker assertions, `test.only`, new retries, longer timeouts and snapshots accepted without a reason.
+6. **Check the housekeeping:** tests that depend on each other or on shared data, missing clean-up, and real names, passwords or tokens in test data.
 
 ## Return
 

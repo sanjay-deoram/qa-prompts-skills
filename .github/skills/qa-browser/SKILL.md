@@ -1,13 +1,13 @@
 ---
 name: qa-browser
-description: "Plan, write, fix or run Playwright tests: user journeys, keyboard use, accessibility, visual checks, sign-in and several users. Use when a test needs a real browser, when a Playwright test fails, or to turn a test plan or a manual test case into an automated test."
+description: "Plan, write, fix or run end-to-end tests in the browser with Playwright: user journeys, keyboard use, accessibility, visual checks, sign-in and several users. Use when a test needs a real browser, when a Playwright test fails, or to turn a test plan or a manual test case into an automated test."
 argument-hint: "[journey, plan file, manual test case or failing test] [expected result]"
 ---
 # Test a journey in the browser
 
 Load `qa-rules`, `playwright-cli` and `playwright-best-practices` first.
 
-Keep browser tests for a few important journeys, and for keyboard use, focus and layout. Test the edge cases of a rule with `/qa-api`.
+Keep browser tests for a few important journeys, and for keyboard use, focus and layout. Test the edge cases of a rule with `/qa-unit` or `/qa-api`, and errors with `/qa-mock`.
 
 ## Steps
 
@@ -35,12 +35,15 @@ Follow Microsoft's plan, generate and heal workflow in `playwright-cli` → `ref
 | Fixtures, page objects and test data | `core/fixtures-hooks.md`, `architecture/pom-vs-fixtures.md`, `core/test-data.md` |
 | Sign-in and roles | `advanced/authentication.md` |
 | Several users, tabs or windows | `advanced/multi-user.md`, `advanced/multi-context.md` |
-| Mocked, slow or failing responses | `architecture/when-to-mock.md`, `advanced/network-advanced.md` |
+| Mocked, slow or failing responses | `architecture/when-to-mock.md`, `advanced/network-advanced.md`, or use `/qa-mock` |
 | Forms, uploads and downloads | `testing-patterns/forms-validation.md`, `testing-patterns/file-upload-download.md` |
 | Dates and time | `advanced/clock-mocking.md` |
 | Accessibility | `testing-patterns/accessibility.md` |
 | Screenshots | `testing-patterns/visual-regression.md` |
 | Phones and tablets | `advanced/mobile-testing.md` |
+| Several browsers | `core/projects-dependencies.md` |
+| Languages and formats | `testing-patterns/i18n.md` |
+| How fast a page loads | `testing-patterns/performance-testing.md`. For many users at once, use `/qa-load`. |
 | Security checks | `testing-patterns/security-testing.md` |
 | Angular applications | `frameworks/angular.md` |
 | Tests that fail now and then | `debugging/flaky-tests.md`, or use `/qa-triage` |

@@ -14,7 +14,7 @@ There is nothing to install. If your team has already copied the kit into your r
 
 2. In VS Code, open your own project first. Copilot works in the first folder of the window.
 3. Choose **File > Add Folder to Workspace…** and select `qa-prompts-skills`. VS Code may ask whether you trust the authors. Copilot works only in folders that you trust.
-4. Open a new Copilot chat. Choose **qa-automation-engineer** in the **Agent** menu below the text field. Then type `/qa`. You should see 11 skills.
+4. Open a new Copilot chat. Choose **qa-automation-engineer** in the **Agent** menu below the text field. Then type `/qa`. The list has 17 skills. Scroll down to see them all.
 
 To open both together again later, save them with **File > Save Workspace As…**.
 

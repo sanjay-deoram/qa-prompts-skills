@@ -1,7 +1,7 @@
 ---
 name: qa-ci
-description: "Design or review the CI checks that run tests: pull request jobs, required test cases, reports, flaky tests and regression runs against a deployed test environment. Use for GitHub Actions test workflows, or when a green build can't be trusted."
-argument-hint: "[pull request checks, regression run or existing workflow]"
+description: "Design or review the CI checks that run tests: pull request jobs, required test cases, reports, flaky tests, and smoke, regression or load runs against a deployed test environment. Use for GitHub Actions test workflows, for scheduled test runs, or when a green build can't be trusted."
+argument-hint: "[pull request checks, smoke, regression or load run, or existing workflow]"
 ---
 # Run tests in CI
 
@@ -16,13 +16,14 @@ Load `qa-rules` first. Edit workflow and report files only. Don't start workflow
 | Playwright on GitLab, Azure DevOps or Jenkins | `playwright-best-practices` → `infrastructure-ci-cd/gitlab.md` or `infrastructure-ci-cd/other-providers.md` |
 | Splitting a slow Playwright suite | `playwright-best-practices` → `infrastructure-ci-cd/parallel-sharding.md` |
 | Which `dotnet test` options the project supports | `dotnet-test-runner` → `references/platform-detection.md` and `references/command-mode.md` |
+| Vitest reports | `vitest` → `references/features-reporters.md` |
 
 ## Steps
 
 1. **List what runs today:** workflows, jobs, commands, and which jobs are required to merge. Reuse the commands that work.
 2. **Look for ways to be green by mistake:** nothing matched a filter, a forgotten `.only`, a skipped case, a hidden retry, an old report, or the wrong build. Close each one with the tool's own setting first. The guide has a table.
 3. **Choose the cases that must run** before a merge or release. Add the [report check](scripts/check_report.py) for them. It blocks when a required case is missing, skipped, failed or passed only on a retry.
-4. **Start from a template:** [pull request checks](assets/pr.yml), or a [regression run](assets/regression.yml) against an environment that is already deployed. Work through every line marked `CHANGE`.
+4. **Start from a template:** [pull request checks](assets/pr.yml), [smoke tests](assets/smoke.yml) after a deployment, or a [regression run](assets/regression.yml) at an agreed time. The guide also covers load tests. Work through every line marked `CHANGE`.
 5. **Keep it safe.** Give pull request code no secrets and no access to shared environments. Pin every action to a full commit, use `contents: read` and set a time limit.
 6. **List what someone has to try** before a job becomes required, with the result to expect.
 

@@ -3,7 +3,7 @@
 import { expect, test } from '../fixtures';
 
 test.describe('Saving a draft', () => {
-  test('DRAFT_E2E_03 saves with keyboard only', async ({ page }) => {
+  test('DRAFT_E2E_03 saves with keyboard only', { tag: '@smoke' }, async ({ page }) => {
     const quantity = page.getByRole('spinbutton', { name: 'Quantity' });
     await expect(quantity).toHaveValue('10');
 

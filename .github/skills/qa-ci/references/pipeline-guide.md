@@ -3,17 +3,17 @@
 1. [Use the tools' own settings](#1-use-the-tools-own-settings)
 2. [Check that the required cases ran](#2-check-that-the-required-cases-ran)
 3. [Set up the pull request checks](#3-set-up-the-pull-request-checks)
-4. [Set up a regression run](#4-set-up-a-regression-run)
+4. [Set up a smoke, regression or load run](#4-set-up-a-smoke-regression-or-load-run)
 5. [Try it before you rely on it](#5-try-it-before-you-rely-on-it)
 
 ## 1. Use the tools' own settings
 
-| Green by mistake because | Playwright | .NET |
-|---|---|---|
-| nothing matched the filter | Fails by itself | Microsoft.Testing.Platform fails by itself. For VSTest add `-- RunConfiguration.TreatNoTestsAsError=true`. |
-| somebody left `.only` in a test | `forbidOnly: !!process.env.CI` | |
-| a retry hid a failure | `retries: 1` with `failOnFlakyTests: !!process.env.CI` | Don't retry required cases |
-| fewer tests ran than usual | `minimum` in the report check | `--minimum-expected-tests` on Microsoft.Testing.Platform, or `minimum` |
+| Green by mistake because | Playwright | Vitest and Angular | .NET |
+|---|---|---|---|
+| nothing matched the filter | Fails by itself | Fails by itself, unless `passWithNoTests` is on | Microsoft.Testing.Platform fails by itself. For VSTest add `-- RunConfiguration.TreatNoTestsAsError=true`. |
+| somebody left `.only` in a test | `forbidOnly: !!process.env.CI` | Fails by itself when `CI` is set | |
+| a retry hid a failure | `retries: 1` with `failOnFlakyTests: !!process.env.CI` | Keep `retry` at 0. The JUnit report shows a retried test as a normal pass. | Don't retry required cases |
+| fewer tests ran than usual | `minimum` in the report check | `minimum` in the report check | `--minimum-expected-tests` on Microsoft.Testing.Platform, or `minimum` |
 
 For Playwright also set `trace: 'retain-on-failure'`. It keeps the trace of the attempt that failed. The common setting `on-first-retry` records only the retry, and for a flaky test that is the attempt that passed.
 
@@ -26,6 +26,7 @@ A suite can be green although an important test was deleted, renamed or skipped.
 | Tool | Example |
 |---|---|
 | Playwright | `test('DRAFT_E2E_01 keeps typed quantity when save is refused', …)` |
+| Vitest and Angular | `it('DRAFT_UI_01 keeps the typed quantity', …)` |
 | xUnit | `public async Task DRAFT_API_02_RefusesSaveBasedOnOldVersion()`, or the start of `DisplayName` |
 
 An ID has capital letters and digits and ends with a number. `DRAFT-12` works too, except in C# method names. Put a word after it and not another number, because `DRAFT_API_02_404` is read as a different ID. Rows of one parameterised test can share an ID. Two different tests can't.
@@ -59,13 +60,19 @@ All required cases passed. 42 passed, 1 skipped.
 Blocked: required cases didn't run: DRAFT_API_02.
 ```
 
-Use `playwright` for Playwright's JSON report and `trx` for a .NET report. The check can't tell whether a report is genuine, so write reports to an empty folder and protect the files that produce them.
+Use `playwright` for Playwright's JSON report, `junit` for Vitest and Angular, and `trx` for .NET. The check can't tell whether a report is genuine, so write reports to an empty folder and protect the files that produce them.
 
 ## 3. Set up the pull request checks
 
-1. Copy `assets/pr.yml` to `.github/workflows/qa-pr.yml` and `scripts/check_report.py` to `.github/qa/`. Delete the job you don't need.
+1. Copy `assets/pr.yml` to `.github/workflows/qa-pr.yml` and `scripts/check_report.py` to `.github/qa/`. Delete the jobs you don't need.
 2. Run each test command on your own computer first. Put the one that works in the workflow.
-3. For .NET projects on VSTest, use this command instead:
+3. Two commands depend on the project. For Vitest without Angular:
+
+   ```sh
+   npx vitest run --reporter=default --reporter=junit --outputFile.junit="$RUNNER_TEMP/unit.xml"
+   ```
+
+   For .NET projects on VSTest:
 
    ```sh
    dotnet test tests/Drafts.Tests --no-restore --configuration Release \
@@ -85,9 +92,9 @@ Use `playwright` for Playwright's JSON report and `trx` for a .NET report. The c
 
 With a merge queue, keep the `merge_group` trigger. Without it, required checks never report for a queued change.
 
-## 4. Set up a regression run
+## 4. Set up a smoke, regression or load run
 
-This run tests an environment that somebody else deployed. It never deploys anything.
+These runs test an environment that somebody else deployed. They never deploy anything.
 
 **Agree with the owner of the environment first:**
 
@@ -96,7 +103,7 @@ This run tests an environment that somebody else deployed. It never deploys anyt
 - that email, payments and notifications go nowhere or to a sandbox
 - that nobody deploys during the run
 
-**Set it up:**
+**Set up the regression run:**
 
 1. Read the address from a variable in `playwright.config.ts`, and don't start the application when it is set:
 
@@ -131,6 +138,26 @@ This run tests an environment that somebody else deployed. It never deploys anyt
    fi
    ```
 
+**Set up the smoke tests after every deployment:**
+
+1. Do steps 1, 2 and 4 of the regression run. The tag is `@smoke`.
+2. Copy `assets/smoke.yml` to `.github/workflows/qa-smoke.yml` and list the required cases in `.github/qa/smoke.json`.
+3. Call it from the workflow that deploys. Tell it which build to expect, and pass the password, because a called workflow doesn't get it by itself:
+
+   ```yaml
+     smoke:
+       needs: deploy # CHANGE: the job that deploys to the test environment
+       uses: ./.github/workflows/qa-smoke.yml
+       with:
+         build: ${{ github.sha }} # CHANGE: the build that was deployed
+       secrets:
+         QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+   ```
+
+4. Add `needs: smoke` to the job that comes next, such as the release. Without it, a failed smoke test stops nothing.
+
+**Load tests:** start them by hand with `workflow_dispatch` at the time that you agreed with the owner, never for a pull request. Install k6 with Grafana's [setup action](https://github.com/grafana/setup-k6-action), pinned to a commit, and run `k6 run --no-usage-report k6/scripts/<name>.js`. If a goal is missed, k6 ends with exit code 99 and the job fails. You don't need the report check, because the goals are in the script.
+
 **Settings outside the workflow file:**
 
 - The GitHub environment is limited to the default branch and needs approval if your policy says so. It holds the address and builds as variables and the test accounts as secrets.
@@ -149,4 +176,5 @@ Do this on a branch, and note each result with a link to the run.
 | A filter that matches nothing | The test step fails |
 | Remove the report before the check | `the report is missing or empty` |
 | Playwright: a test that fails only on its first attempt | The test step fails, and the report has a trace of the failed attempt |
-| Regression: a wrong build ID | The job stops before any test runs |
+| Smoke and regression: a wrong build ID | The job stops before any test runs |
+| Smoke: a failed test | The next job of the release doesn't start |

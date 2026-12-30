@@ -61,7 +61,7 @@ async function fromUpstream(repository, ref, names, use) {
           await git('checkout', '-q', 'FETCH_HEAD');
           fs.rmSync(skillFolder(name), { recursive: true, force: true });
           fs.cpSync(path.join(temp, lock[name].path), skillFolder(name), { recursive: true });
-          if (treeId(skillFolder(name)) !== tree) throw new Error(`${name} was not copied exactly`);
+          if (treeId(skillFolder(name)) !== tree) throw new Error(`${name} was not copied exactly. Skills with executable files aren't supported.`);
         },
       })}`);
     }

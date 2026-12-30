@@ -9,9 +9,9 @@ import { lock, skillFolder, treeId } from '../scripts/providers.mjs';
 const agent = 'qa-automation-engineer';
 const skills = [
   'qa-audit', 'qa-bootstrap', // Start
-  'qa-plan', 'qa-regression', // Decide what to test
-  'qa-explore', 'qa-browser', 'qa-api', 'qa-fixtures', // Automate
-  'qa-review', 'qa-triage', 'qa-ci', // Keep it reliable
+  'qa-plan', 'qa-regression', 'qa-explore', // Decide what to test
+  'qa-unit', 'qa-component', 'qa-mock', 'qa-api', 'qa-browser', 'qa-smoke', 'qa-load', 'qa-tdd', 'qa-fixtures', // Write tests
+  'qa-review', 'qa-triage', 'qa-ci', // Keep tests reliable
 ];
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -82,6 +82,9 @@ test('the README and the prompt library show every skill', () => {
   const sections = Object.fromEntries(rest.map(text => [text.split('\n')[0], text]));
   assert.deepEqual(Object.keys(sections), skills);
   assert.deepEqual(matches(overview, /\| \[`\/(qa-[a-z]+)`\]\(\.github\/qa-kit\/PROMPTS\.md#\1\) \|/g), skills);
+  // The README shows a few test cases of the example, without the column "Rule".
+  const plan = read('.github/skills/qa-plan/references/example.md').replace(/^(\| `DRAFT_.+? \| P\d \|) \d \|/gm, '$1');
+  for (const row of read('README.md').match(/^\| `DRAFT_.+$/gm)) assert.ok(plan.includes(`${row}\n`), `qa-plan's example has no ${row}`);
 
   for (const name of skills) {
     const [prompt] = matches(read(skillFile(name)), /\n## Example\n\n`(\/.+)`\n$/g);
@@ -112,7 +115,7 @@ test('the guides name only agents and skills that exist', () => {
 });
 
 test('every reference to a file of a provider skill leads somewhere', () => {
-  const pattern = /`([\w-]+)`|`((?:[a-z][\w-]*\/)+[\w-]+\.md)`(?:, sections? (\d+(?:\.\d+)*)(?: and (\d+(?:\.\d+)*))?)?/g;
+  const pattern = /`([\w-]+)`|`((?:[a-z][\w-]*\/)+[\w-]+\.md|examples\/[\w-]+\.js|(?<=→ `)[\w-]+\.md)`(?:, sections? (\d+(?:\.\d+)*)(?: and (\d+(?:\.\d+)*))?)?/g;
   let count = 0;
   for (const file of copied) {
     let skill; // A file belongs to the provider skill that was named last before it.
@@ -133,6 +136,7 @@ test('every reference to a file of a provider skill leads somewhere', () => {
 test('.github holds only what other repositories can use', () => {
   // Teams copy the whole folder. A workflow for this repository would then run in theirs.
   assert.deepEqual(list('.github'), ['agents', 'instructions', 'qa-kit', 'skills']);
+  assert.equal(read('.github/qa-kit/LICENSE'), read('LICENSE'), 'a copy of the kit has to bring its licence');
 });
 
 test('every link leads somewhere', () => {
@@ -169,11 +173,12 @@ test('SOURCES shows the version of every provider skill and who uses it', () => 
 
 test('the rules for test files apply to test files only', () => {
   const yes = [
-    'tests/saving/saves.spec.ts', 'draft.test.ts', 'e2e/pages/draft-page.ts', 'apps/shop/e2e/save.e2e.ts',
+    'tests/saving/saves.spec.ts', 'draft.test.ts', 'src/quantity-form.test.tsx', 'e2e/pages/draft-page.ts',
+    'apps/shop/e2e/save.e2e.ts', 'k6/scripts/saving-a-draft.js',
     'tests/Drafts.Tests/DraftApiTests.cs', 'src/Drafts.Tests/Builders/DraftBuilder.cs', 'DraftTest.cs',
   ];
   const no = [
-    'src/app/draft.ts', 'src/app/testing-guide.ts', 'playwright.config.ts', 'src/app/draft.spec.html',
+    'src/app/draft.ts', 'src/quantity-form.tsx', 'src/app/testing-guide.ts', 'playwright.config.ts', 'src/app/draft.spec.html',
     'src/Drafts/DraftService.cs', 'Program.cs', 'src/Drafts/TestDataOptions.cs', 'src/Drafts.Tests/Drafts.Tests.csproj',
   ];
   assert.deepEqual(list('.github/instructions'), ['qa-tests.instructions.md']);
@@ -185,8 +190,11 @@ test('the examples show the files of the practice application', () => {
   const app = file => read(`examples/draft-editor/${file}`);
   const shown = {
     'qa-bootstrap': ['playwright.config.ts', 'tests/fixtures.ts', 'tests/seed.spec.ts', '.gitignore'],
-    'qa-browser': ['tests/fixtures.ts', 'tests/seed.spec.ts', 'tests/saving/keeps-typed-quantity-when-save-is-refused.spec.ts'],
+    'qa-unit': ['quantity.mjs', 'quantity.spec.ts'],
+    'qa-mock': ['tests/saving/says-when-draft-was-not-saved.spec.ts'],
     'qa-api': ['tests/api/saving-a-draft.spec.ts'],
+    'qa-browser': ['tests/fixtures.ts', 'tests/seed.spec.ts', 'tests/saving/keeps-typed-quantity-when-save-is-refused.spec.ts'],
+    'qa-load': ['k6/scripts/saving-a-draft.js'],
   };
   for (const [name, files] of Object.entries(shown)) {
     const example = read(`.github/skills/${name}/references/example.md`);
@@ -196,13 +204,13 @@ test('the examples show the files of the practice application', () => {
   const [excerpt] = matches(read('.github/skills/qa-browser/references/example.md'), /```markdown\n([^]+?)```/g);
   assert.ok(plan.includes(excerpt), 'qa-browser shows another plan');
   for (const [, id, file] of plan.matchAll(/^\*\*Case ID:\*\* (.+)\n\n\*\*File:\*\* `(.+)`$/gm)) {
-    assert.ok(app(file).includes(`test('${id} `), `${file} doesn't test ${id}`);
+    assert.match(app(file), new RegExp(`\\btest\\(['\`]${id} `), `${file} doesn't test ${id}`);
   }
 });
 
 test('the workflow templates are safe to copy', () => {
   const template = name => read(`.github/skills/qa-ci/assets/${name}`);
-  for (const name of ['pr.yml', 'regression.yml']) {
+  for (const name of ['pr.yml', 'smoke.yml', 'regression.yml']) {
     const workflow = template(name);
     const count = text => workflow.split(text).length - 1;
     for (const action of matches(workflow, /uses: (.+)/g)) assert.match(action, /^[\w-]+\/[\w-]+@[0-9a-f]{40} # v\d/, name);
@@ -212,6 +220,7 @@ test('the workflow templates are safe to copy', () => {
     assert.equal(count('persist-credentials: false'), count('uses: actions/checkout@'), `${name}: don't keep the token`);
   }
   assert.doesNotMatch(template('pr.yml'), /secrets\.|pull_request_target/);
+  assert.match(template('smoke.yml'), /check-build\.sh\n[^]+npx playwright test [^]+check_report\.py/);
   // The build is checked before and after the tests. Otherwise a result could belong to another build.
   assert.match(template('regression.yml'), /check-build\.sh\n[^]+npx playwright test [^]+check-build\.sh\n[^]+check_report\.py/);
 });

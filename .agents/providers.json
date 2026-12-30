@@ -1,0 +1,98 @@
+{
+  "playwright-cli": {
+    "provider": "Microsoft",
+    "repository": "https://github.com/microsoft/playwright-cli",
+    "path": "skills/playwright-cli",
+    "commit": "030f1f2d2e9462631507ec8a4957d79d5f9ae5c5",
+    "tree": "8ab5bb5ee5954f2f8f4317209b2a08c4a0a530e2",
+    "license": "Apache-2.0"
+  },
+  "playwright-trace": {
+    "provider": "Microsoft",
+    "repository": "https://github.com/microsoft/playwright",
+    "path": "packages/playwright-core/src/tools/skills/playwright-trace",
+    "commit": "4222ebe7f99e30789ee65f29b14ac9f29f7ff9bd",
+    "tree": "37865b9d6be8bea4176b1a14d81e0a029e4aaa33",
+    "license": "Apache-2.0"
+  },
+  "playwright-best-practices": {
+    "provider": "Currents",
+    "repository": "https://github.com/currents-dev/playwright-best-practices-skill",
+    "path": "playwright-best-practices",
+    "commit": "0b75b5835a87de1fdd202ba965f3bc5a27738fdf",
+    "tree": "65ed9f36bf8b264bbf825533120c72cfc0931571",
+    "license": "MIT"
+  },
+  "angular-developer": {
+    "provider": "Angular team at Google",
+    "repository": "https://github.com/angular/skills",
+    "path": "angular-developer",
+    "commit": "fc1b99ac5fff78c7d6bf1e788bf008e62cdf3eac",
+    "tree": "8927baf0efab7fd7f25af4caf76cc86a03ddab1e",
+    "license": "MIT"
+  },
+  "vitest": {
+    "provider": "Anthony Fu",
+    "repository": "https://github.com/antfu/skills",
+    "path": "skills/vitest",
+    "commit": "ede3e3c9619ba541bad4dd722d5d00cb492e8dff",
+    "tree": "be4e34bc66369fd35b4de2ed50d9f3e8af5b133a",
+    "license": "MIT"
+  },
+  "tdd": {
+    "provider": "Matt Pocock",
+    "repository": "https://github.com/mattpocock/skills",
+    "path": "skills/engineering/tdd",
+    "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+    "tree": "c1721392e602fd19c205036c1e79a375ffca7690",
+    "license": "MIT"
+  },
+  "test-authoring": {
+    "provider": "Microsoft .NET team",
+    "repository": "https://github.com/dotnet/skills",
+    "path": "plugins/dotnet-test/skills/test-authoring",
+    "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+    "tree": "b23809b4696c5a785934013fc686b04e4ffa16ad",
+    "license": "MIT"
+  },
+  "dotnet-test-runner": {
+    "provider": "Microsoft .NET team",
+    "repository": "https://github.com/dotnet/skills",
+    "path": "plugins/dotnet-test/skills/dotnet-test-runner",
+    "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+    "tree": "a322a020c726584c4cd9460db1451fa4731510ef",
+    "license": "MIT"
+  },
+  "test-review": {
+    "provider": "Microsoft .NET team",
+    "repository": "https://github.com/dotnet/skills",
+    "path": "plugins/dotnet-test/skills/test-review",
+    "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+    "tree": "a785190d57350abaa828f704a3d43214bdecabd5",
+    "license": "MIT"
+  },
+  "test-evidence": {
+    "provider": "Microsoft .NET team",
+    "repository": "https://github.com/dotnet/skills",
+    "path": "plugins/dotnet-test/skills/test-evidence",
+    "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+    "tree": "b5f9ca8a566d9dc30b09ef58ea4eecd28c52409b",
+    "license": "MIT"
+  },
+  "dotnet-testability": {
+    "provider": "Microsoft .NET team",
+    "repository": "https://github.com/dotnet/skills",
+    "path": "plugins/dotnet-test/skills/dotnet-testability",
+    "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+    "tree": "23b77283a8c3551d974ef3da7e06c22c8bd04081",
+    "license": "MIT"
+  },
+  "csharp-xunit": {
+    "provider": "GitHub Awesome Copilot",
+    "repository": "https://github.com/github/awesome-copilot",
+    "path": "skills/csharp-xunit",
+    "commit": "ea868734db309b254d2aad21a2e6bc04b71f2304",
+    "tree": "ca9d2dfbdb73ccd77e9f75a7492be95e53d9d57a",
+    "license": "MIT"
+  }
+}

@@ -1,39 +1,67 @@
 ---
 name: qa-browser
-description: "Design or implement TypeScript Playwright Test specs, fixtures and smoke checks for mocked local browsers or protected QA."
-argument-hint: "[local-mocked or real-qa, journey, acceptance criteria, plan or implement]"
-disable-model-invocation: true
+description: "Plan, write, fix or run Playwright tests: user journeys, keyboard use, accessibility, visual checks, sign-in and several users. Use when a test needs a real browser, when a Playwright test fails, or to turn a test plan into Playwright tests."
+argument-hint: "[journey, plan file or failing test] [expected result]"
 ---
-# qa-browser
+# Test a journey in the browser
 
-Select `qa-browser`.
+Role: `qa-browser`. Load `qa-rules`, `playwright-cli` and `playwright-best-practices` first.
 
-Read [the QA rules](../../qa-kit/RULES.md), repository policies and any reviewed `.github/qa-kit/PROJECT.md`. Default to a plan. Implement only explicitly requested test assets. No production edits, deployments, secret access or remote QA execution.
+Keep browser tests for a few important journeys, and for keyboard use, focus and layout. Test the edge cases of a rule with unit or API tests.
 
-## Select the evidence
+## Steps
 
-Start with the requirement ID, actor, starting data, action, visible outcome and forbidden effect. Put exhaustive boundary cases in lower layers. Reserve browser checks for critical wiring, interactions, focus, accessibility and persistence risks. For unknown UI controls, use source markup or request [qa-explore](../qa-explore/SKILL.md) with Microsoft Playwright CLI.
+Follow Microsoft's plan, generate and heal workflow in `playwright-cli` → `references/test-generation.md`.
 
-- **local-mocked** runs only against an approved isolated app. Register routes before navigation or the trigger. Match origin, path, query, method and body. Settle every branch, abort and report unexpected traffic, and [block service workers](https://playwright.dev/docs/api/class-browsercontext#browser-context-route) when intercepting. Enforce egress separately. A mock proves only the browser side of the boundary.
-- **real-qa** is offline authoring for a separately authorized, protected job. Require [qa-environment](../qa-environment/SKILL.md), verified UI and API build IDs, synthetic roles and fresh readback. Keep mocks off the business path. Isolate this configuration from local discovery and execution.
+1. **Plan** (section 1). Write `specs/<feature>.plan.md` from the requirement. Give each scenario a line `**Case ID:** DRAFT_E2E_01`.
+2. **Generate** (section 2). Walk through one scenario at a time in the live page, starting from the seed test. Write one test per file, start its title with the case ID, and turn every `expect` line into an assertion.
+3. **Check what was saved** by reloading the page or reading it through the API. A message on the screen doesn't prove it.
+4. **Run** the new test, then the suite.
+5. **Show that the test can fail,** for example with a changed response or a faulty build.
+6. **Heal** (section 3) one failure at a time. Find out whether the test, the data or the application is wrong before you change anything.
 
-## Build one independent test
+## What this kit adds to Microsoft's workflow
 
-Follow [Playwright best practices](https://playwright.dev/docs/best-practices) for the locked runner. Use [the provider guide](../../qa-kit/SOURCES.md) to find the approved Currents `playwright-best-practices` skill for the relevant fixture, locator or debugging topic. Treat community advice as secondary. Flag version or policy conflicts.
+- **The requirement wins over the application.** Microsoft's guide lets you change the plan when the page behaves differently. Do that for wording and missing detail only. If the page contradicts an agreed result, keep the plan and the failing test, and report a possible bug.
+- **Pause after the seed, not at its end.** After `attach`, `resume` runs the seed to its end, which closes the browser. Use `pause-at tests/seed.spec.ts:<line>` with a line in the test body. If the body is empty, use `step-over` until the page has loaded.
+- **Name the session in every command:** `playwright-cli -s=tw-XXXX snapshot`.
+- **Stop with `resume`.** The test then finishes, removes its data and stops the application. If you kill the process, the application can keep running and the next test run will use it.
 
-1. Use test-scoped fixtures with teardown on partial failure. Give each actor a fresh context. For writes, [isolate accounts by worker and role](https://playwright.dev/docs/auth) and records by run, shard, case and attempt. Keep auth state outside Git and reports.
-2. Use roles with accessible names, labels or an agreed test ID. Scope repeated controls to their row or dialog. Avoid positional selectors unless order is the requirement. Extract repeated interactions while keeping business assertions visible.
-3. Assert initial state, act once, then await a web-first assertion. Register a precise request or response wait before its trigger when relevant. Avoid sleeps, forced clicks, broad retries and network-idle waits. For keyboard cases verify focus, descriptions and recovery. Review visual changes individually.
-4. Check both intended and forbidden effects. Verify persisted writes through an independent, consistent reader. For delayed effects, check a reliable completion signal and explain any limits of the read model. For conflicts check preserved input and the surviving value. State the observation window and what remains unproven.
+## Read for the topic
 
-## Verify and report
+| Topic | Chapter in `playwright-best-practices` |
+|---|---|
+| Locators and waiting | `core/locators.md`, `core/assertions-waiting.md` |
+| Fixtures, page objects and test data | `core/fixtures-hooks.md`, `architecture/pom-vs-fixtures.md`, `core/test-data.md` |
+| Sign-in and roles | `advanced/authentication.md` |
+| Several users, tabs or windows | `advanced/multi-user.md`, `advanced/multi-context.md` |
+| Mocked, slow or failing responses | `architecture/when-to-mock.md`, `advanced/network-advanced.md` |
+| Forms, uploads and downloads | `testing-patterns/forms-validation.md`, `testing-patterns/file-upload-download.md` |
+| Dates and time | `advanced/clock-mocking.md` |
+| Accessibility | `testing-patterns/accessibility.md` |
+| Screenshots | `testing-patterns/visual-regression.md` |
+| Phones and tablets | `advanced/mobile-testing.md` |
+| Security checks | `testing-patterns/security-testing.md` |
+| Angular applications | `frameworks/angular.md` |
+| Tests that fail now and then | `debugging/flaky-tests.md`, or use `/qa-triage` |
 
-Inspect the locked runner, projects, filters, dependencies, web server, setup, teardown and artifact handling before discovery. Even `--list` loads code. With local authorization, type-check, [list the selected cases](https://playwright.dev/docs/test-cli), then run the same selection with focused tests forbidden and retries disabled for required checks. Prove sensitivity to a relevant fault in a disposable test fixture. Preserve the first failure for [triage](../qa-triage/SKILL.md). Never weaken expectations, skip a failure or auto-accept snapshots.
+## Watch for
 
-Return concrete paths, locator evidence, case IDs, commands, projects, counts, cleanup, mock exclusions and residual risk. Explicitly mark blocked, skipped and unexecuted checks.
+- Never wait with `waitForTimeout()` or `networkidle`. Some chapters show them, but Microsoft's guide rules both out. Wait for something the user can see.
+- Call `page.route()` before the action that sends the request. A mocked response proves only what the page does with it.
+- Saved logins contain live tokens. Keep `.auth/` and `.playwright-cli/` out of Git.
+- An automated accessibility scan finds only some of the problems. Also test the journey with the keyboard alone.
+- Mark a test `test.fixme` only after someone has confirmed the bug, and link the issue.
+- PowerShell needs `$env:PLAYWRIGHT_HTML_OPEN = 'never'` on its own line, before the command.
 
-## Example request
+## Playwright's own Test Agents
 
-`/qa-browser real-qa — draft an offline two-editor regression spec. Editor B must keep the unsaved value and see a conflict. Do not contact QA.`
+Playwright also comes with a [planner, a generator and a healer](https://playwright.dev/docs/test-agents) for VS Code. They use the same seed test and `specs/` folder as this skill, so a team can use both. To add them, run `npx playwright init-agents --loop=vscode`, and run it again after every Playwright update. It also adds an MCP server to `.vscode/mcp.json` and a GitHub workflow that prepares Copilot's cloud agent, so review all its files before you commit them.
 
-See [worked examples and optional Playwright Test Agents](../../qa-kit/examples/PLAYWRIGHT.md).
+Review what the healer changes. It is told not to ask questions, so it can change an expected value or skip a test with `test.fixme` when the application is really broken.
+
+See [a journey from plan to passing test, with the faults it catches](references/example.md).
+
+## Example
+
+`/qa-browser Write the scenario DRAFT_E2E_01 from specs/saving-a-draft.plan.md and run it.`

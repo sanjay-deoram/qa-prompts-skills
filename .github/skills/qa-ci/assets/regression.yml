@@ -1,0 +1,54 @@
+# Regression run against a test environment that is already deployed.
+# Copy this file to .github/workflows/qa-regression.yml only after the owner of the
+# environment has agreed. Adjust every line marked CHANGE and write the four scripts
+# described in the pipeline guide in this skill.
+name: QA regression
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1-5' # CHANGE: the agreed time, in UTC
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-shared-environment
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    runs-on: self-hosted # CHANGE: a runner that can reach the test environment and nothing else
+    environment: qa # CHANGE: a protected environment, limited to the default branch, that holds the test accounts
+    timeout-minutes: 45 # CHANGE
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json # CHANGE: the file that sets your Node.js version
+      - run: npm ci
+      - run: npx playwright install chromium # CHANGE: the browsers you test
+      - name: Run the tests against the checked build
+        shell: bash
+        env:
+          QA_BASE_URL: ${{ vars.QA_BASE_URL }}
+          QA_UI_BUILD: ${{ vars.QA_UI_BUILD }}
+          QA_API_BUILD: ${{ vars.QA_API_BUILD }}
+          QA_ACCOUNT: ${{ secrets.QA_ACCOUNT }} # CHANGE: the test accounts your scripts need
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/regression.json
+        run: |
+          set -euo pipefail
+          qa=.github/qa
+          bash "$qa/check-target.sh"
+          # From here on, always clean up. A failed clean-up fails the job.
+          trap 'code=$?; bash "$qa/release.sh" || code=1; exit "$code"' EXIT
+          bash "$qa/reserve.sh"
+          bash "$qa/check-target.sh"
+          tests=0
+          bash "$qa/run.sh" || tests=$?
+          # Somebody may have deployed during the run. Then the result belongs to no build.
+          bash "$qa/check-target.sh"
+          if [ "$tests" -ne 0 ]; then exit "$tests"; fi
+          python3 "$qa/check_report.py" playwright "$PLAYWRIGHT_JSON_OUTPUT_FILE" "$qa/regression.json"

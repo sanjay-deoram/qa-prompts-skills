@@ -1,31 +1,41 @@
 ---
 name: qa-angular
-description: "Test Angular templates, signals, forms, routing and injected dependencies through public behaviour with the existing test runner."
-argument-hint: "[project, component or route] [acceptance criteria] [plan or implement]"
-disable-model-invocation: true
+description: "Write, fix or run tests for Angular components, forms, signals, routes and guards. Use when a test needs Angular to render something, inject something or navigate. For HttpClient requests use qa-http, for plain TypeScript use qa-vitest."
+argument-hint: "[component, form or route] [expected behaviour]"
 ---
-# qa-angular
+# Test Angular components, forms and routes
 
-Select `qa-angular`.
+Role: `qa-angular`. Load `qa-rules` and `angular-developer` first, and `vitest` if the project uses Vitest.
 
-Read [the QA rules](../../qa-kit/RULES.md), repository policies and any reviewed `.github/qa-kit/PROJECT.md`. Plan by default. Implement only explicitly requested tests. No production edits, dependency changes, secret access, deployments or remote QA. Inspect the target and hooks before any approved isolated run.
+## Read for the topic
 
-## Identify the actual project
+| Topic | Reference |
+|---|---|
+| Any component test. Read this first. | `angular-developer` → `references/testing-fundamentals.md` |
+| Angular Material, CDK or a component with a test harness | `angular-developer` → `references/component-harnesses.md` |
+| Routes, guards and resolvers | `angular-developer` → `references/router-testing.md` |
+| Forms, by type | `angular-developer` → `references/signal-forms.md`, `references/reactive-forms.md` or `references/template-driven-forms.md` |
+| Menus, tabs and other accessible widgets | `angular-developer` → `references/angular-aria.md` |
 
-Read the lockfile, workspace test target, test tsconfig, setup, a nearby spec and the real template and providers. Identify standalone vs NgModule, forms API, change detection mode and runner. Follow the approved [angular-developer testing references](../../qa-kit/SOURCES.md) for the installed version. New CLI defaults do not authorize a migration. Use [qa-vitest](../qa-vitest/SKILL.md) for plain TypeScript in Vitest and [qa-http](../qa-http/SKILL.md) for HTTP.
+## Steps
 
-## Test one observable outcome at a time
+1. **Find the project's setup:** Angular version, test runner, standalone components or NgModules, zoneless or zone.js, and a nearby spec to copy from.
+2. **Render the real template** and use the real child components. Replace services at the edge, such as the session or the API client.
+3. **Act like a user.** Type, blur, click, or use the component's harness. Set inputs with `fixture.componentRef.setInput()`.
+4. **Act, wait, then assert.** Use `await fixture.whenStable()` after every action. In a zoneless project, never call `detectChanges()`, because it can hide a missing update.
+5. **Assert what the user gets:** text, role, value, disabled state, URL or an emitted event. Don't assert private fields or that the component was created.
+6. **Run the spec, then the suite, then the project's build.** Tests can pass while the application no longer compiles.
 
-1. Name the accepted behaviour and a plausible failure. Configure TestBed before creating the fixture. Import standalone components or the owning NgModule. Keep real collaborators for the interaction under test. Use a focused fake for an external dependency. For a component-scoped provider, check the component injector. A root override can leave the component using another instance.
-2. Use the real template. Set required inputs with `fixture.componentRef.setInput` where supported, or bind through a test host. Drive an existing component harness or DOM events. Check public outputs via a host or subscriber. Avoid private fields, blanket schemas and assertions that only check component creation.
-3. In a zoneless test, change inputs, signals or DOM state through public actions, then `await fixture.whenStable()` before reading rendered state. Forced change detection can mask a missing notification. Resolve controlled async work that blocks stability before awaiting it. With Vitest, avoid Zone.js [fakeAsync and tick](https://angular.dev/api/core/testing/fakeAsync). Preserve the supported async strategy in older targets.
-4. For forms, exercise the actual update trigger (input, blur or submit). Verify initial state, invalid feedback, correction and the resulting action. For async work check pending, success and recovery where specified. Re-query elements that may have been replaced.
-5. For routing, use [provideRouter and RouterTestingHarness](https://angular.dev/guide/routing/testing) where supported with the relevant real route, guard or resolver. Await navigation and assert the destination URL and rendered content for allowed and redirected users. Test authorization at the API separately.
+## Watch for
 
-## Verify
+- A service in the component's own `providers` ignores a mock from `TestBed`. Replace it with `TestBed.overrideComponent()`.
+- Look up an element again after a change if Angular may have replaced it.
+- `fakeAsync` and `tick` need zone.js. In a zoneless Vitest project use `vi.useFakeTimers()`.
+- A guard improves navigation but protects nothing. Check permission on the server with `/qa-api`.
+- jsdom has no layout. Use `/qa-browser` for visibility, focus order and responsive behaviour.
 
-Run the selected spec through the configured non-watch target and then the relevant suite when approved. Report project, paths, command, executed test names, skips, failures and remaining risks. A DOM emulator cannot establish visual layout, focus traversal or browser compatibility. See the [Angular example](../../qa-kit/examples/ANGULAR.md) and [component scenarios](https://angular.dev/guide/testing/components-scenarios).
+See [a form and a guarded route, with the faults they catch](references/example.md).
 
-## Example request
+## Example
 
-`/qa-angular Implement a DraftEditor form test. Blur an invalid quantity, verify the message and disabled save, then correct it to 1 and prove submission becomes available. Keep the current runner.`
+`/qa-angular Test the quantity form. An invalid quantity shows a message when the user leaves the field, and correcting it lets them save.`

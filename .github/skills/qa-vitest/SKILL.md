@@ -1,33 +1,41 @@
 ---
 name: qa-vitest
-description: "Write and verify Vitest tests for TypeScript behaviour, boundary tables, promise failures, mocks and controlled timers in an existing test target."
-argument-hint: "[project and public API] [acceptance criteria] [plan or implement]"
-disable-model-invocation: true
+description: "Write, fix or run Vitest tests for plain TypeScript: functions, service logic, promises, timers and mocks. Use when the code under test needs no Angular rendering. For components use qa-angular, for HttpClient use qa-http."
+argument-hint: "[file or function] [expected behaviour]"
 ---
-# qa-vitest
+# Test TypeScript logic with Vitest
 
-Select `qa-angular`.
+Role: `qa-angular`. Load `qa-rules` and `vitest` first.
 
-Read [the QA rules](../../qa-kit/RULES.md), repository policies and any reviewed `.github/qa-kit/PROJECT.md`. Plan by default. Implement only explicitly requested tests. No production edits, installs, secret access, deployments or remote QA. Inspect scripts, setup and side effects before any approved isolated run.
+## Read for the topic
 
-## Establish the runner
+| Topic | Reference |
+|---|---|
+| Tables of cases, test options | `vitest` → `references/core-test-api.md` |
+| Matchers, errors and promises | `vitest` → `references/core-expect.md` |
+| Mocks, spies, timers and dates | `vitest` → `references/features-mocking.md` |
+| Setup shared between tests | `vitest` → `references/features-context.md` |
+| Running one file or test | `vitest` → `references/features-filtering.md` |
 
-Read the lockfile, project scripts, test target, config, setup files, environment and nearby specs. Use the [Vitest guide](https://vitest.dev/guide/) and [vi API](https://vitest.dev/api/vi) for the installed major. Use [Anthony Fu's vitest skill](../../qa-kit/SOURCES.md) as a supplementary reference for filtering, fixtures and mocks. Check its generated version before adopting an API. Preserve other runners. For an Angular builder, run its target so compilation, aliases and TestBed setup are retained.
+## Steps
 
-## Write a discriminating test
+1. **Check the installed version** in the lockfile. The provider skill describes Vitest 5. On version 3 or 4, check an option before you use it.
+2. **Use the project's own command.** In an Angular CLI project, run tests with `ng test`. Running `vitest` directly skips Angular's compilation and setup.
+3. **Write the test through the exported function.** Take the expected value from the requirement. For a limit, test both edges and the values next to them in one `it.each` table.
+4. **Replace only the edge of the code.** Pass in a `vi.fn()` where you can. Use `vi.mock` when there is no other way in.
+5. **For "must not happen",** also test the case where it should happen. That proves the spy is connected.
+6. **Run the file, then the suite.** Check that your test names appear with the count you expect.
 
-1. Start with a public input and independently agreed output, error or side effect. Keep pure logic outside TestBed. For templates or dependency injection use [qa-angular](../qa-angular/SKILL.md). For HttpClient use [qa-http](../qa-http/SKILL.md).
-2. Use named `it.each` cases for equivalent examples including both edges and nearest invalid neighbours. Separate distinct behaviours. Prefer specific assertions on meaningful results to broad snapshots. Follow the target's import conventions.
-3. Await async completion, including `await expect(promise).rejects...` or `.resolves...`. Avoid an assertion hidden in a catch block that success can bypass. For a forbidden effect include a positive control proving the observer is connected.
-4. Keep real domain logic. Give each test a fresh typed `vi.fn` for a boundary callback. Restore `vi.spyOn` spies after use. Clearing calls preserves implementations. Restoring spies alone does not undo module mocks, global stubs or environment changes. Avoid module replacement where injection works. Check hoisting and Browser Mode restrictions before using `vi.mock`.
-5. For time-based rules use one clock, advance to just before and at the contractual deadline, and clean up in `finally` or `afterEach`. Restore real timers, globals and environment stubs you changed. Never run cases sharing clocks, mutable fixtures or module state concurrently.
+## Watch for
 
-## Verify selection and outcome
+- Return or `await` the assertion for a promise: `await expect(save()).rejects.toThrow('conflict')`. Without `await`, a test can finish before the check.
+- `toEqual` ignores properties that are `undefined`. Use `toStrictEqual` for request bodies.
+- `vi.restoreAllMocks()` doesn't undo fake timers, `vi.stubGlobal`, `vi.stubEnv` or `vi.mock`. Undo each one you use in `afterEach`.
+- `vi.clearAllMocks()` clears the calls but keeps the fake behaviour.
+- Keep `passWithNoTests` off, so that a wrong filter fails.
 
-Use the configured non-watch command. For a direct Vitest project, use [file and name filters](https://vitest.dev/guide/filtering) for quick feedback, then remove them for the relevant suite. Confirm the intended names actually executed. No committed `.only`, passing on zero tests, blanket snapshot updates or weakened coverage thresholds. Run the project's separate type check if available and approved. Report commands, selected project, pass/fail/skip counts, defects detected and any unverified scope.
+See [a limit and a timer, with the faults they catch](references/example.md).
 
-## Example request
+## Example
 
-`/qa-vitest Implement quantity 1–100 boundary tests and prove fractions fail. Use the current target and show the cases that actually ran.`
-
-See [runnable Vitest examples](../../qa-kit/examples/VITEST.md).
+`/qa-vitest Test isValidQuantity. Only whole numbers from 1 to 100 are allowed. Run the tests and show me the results.`

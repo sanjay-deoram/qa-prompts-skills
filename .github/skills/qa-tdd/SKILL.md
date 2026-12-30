@@ -1,25 +1,37 @@
 ---
 name: qa-tdd
-description: "Drive one agreed behaviour through a failing test and verification of a developer's fix. Use for test-first changes or a defect reproduction."
-argument-hint: "[layer, public interface, expected outcome, plan or write test, allowed run]"
-disable-model-invocation: true
+description: "Work on a bug or new behaviour test-first: agree where to test it, write one failing test, hand it to the developer and confirm that it passes. Use when asked for TDD, red-green, a failing test that shows a bug, or a regression test for a fix."
+argument-hint: "[bug or behaviour] [expected result]"
 ---
-# qa-tdd
+# Start from one failing test
 
-Choose `qa-angular`, `qa-dotnet` or `qa-browser` for the agreed layer. Read [the rules](../../qa-kit/RULES.md), applicable policies and the reviewed project profile. Plan by default. Only write requested tests. Run only approved isolated local checks. Keep application edits with the developer.
+Role: `qa-angular`, `qa-dotnet` or `qa-browser`, depending on where you test. Load `qa-rules` and `tdd` first, then the `qa-` skill for that level.
 
-## One behaviour at a time
+## One cycle
 
-Use the appropriate framework guidance in [Sources](../../qa-kit/SOURCES.md). This workflow adapts Matt Pocock's `tdd` and the .NET team's `test-evidence` procedure to a test-only role.
+1. **Agree.** Name the behaviour, where the expected result comes from, and the place to test it: a function, component, endpoint or page. Say what a test there would catch and what it would miss. Wait for the user's answer before you write the test.
+2. **Red.** Write one test and run it. It must fail on its own assertion, because the behaviour is missing or wrong. A compile error, a missing function or a broken setup doesn't count. If the function doesn't exist yet, ask the developer for an empty version of it.
+3. **Hand over.** Give the developer the test, the command and the failure message. The developer makes the smallest change that turns the test green. If the user wants Copilot to make that change, suggest its default agent, because the QA roles don't edit the application.
+4. **Green.** Run the same test again without changing it. Then run the suite.
+5. **Next.** Use what you learned to choose the next test. Don't write several tests ahead.
 
-1. **Agree on the boundary.** Name the public operation, an input or sequence, the expected observable outcome, its independent source and what this test misses. Prefer the nearest existing harness that can reveal the defect. Resolve a missing decision before encoding it. Use domain vocabulary and respect architecture decisions.
-2. **Red.** Write one small, deterministic test against that boundary. Exercise real behaviour and replace only unrelated external dependencies. Keep expected values independent. Check discovery and run the case on the faulty revision when authorized. Capture the exact assertion and actual result. A setup failure, compilation failure or test that never runs is a blocker. If green unexpectedly, check selection, preconditions and whether the behaviour already exists. Never invert an expectation to manufacture red.
-3. **Hand off.** Give the developer the failing case, command, revision and minimum required behaviour. Stop at red until a fix is available. State when evidence is only a prediction.
-4. **Green.** On the supplied fix, repeat with the same test, setup and inputs. Check the selected name and first result, then run the relevant surrounding suite if permitted. Explain any change that makes the two runs incomparable. Preserve failures and remaining gaps.
-5. **Review.** Only after green, consider test simplification without losing sensitivity. Re-run any changed tests. Get independent review before moving to the next behaviour. Record both outcomes in [evidence](../../qa-kit/templates/EVIDENCE.md).
+## Watch for
 
-## Example request
+- A new test that passes straight away proves nothing yet. The bug may be somewhere else, or the test may miss it. Try it against a faulty version.
+- For a bug fix, follow `test-evidence` → `references/test-value-evidence.md`. The same test fails on the code from before the fix and passes on the code after it.
+- `tdd` advises against checking the database when the public interface can show the result. For something that must not be stored, a direct read is still the stronger proof.
+- Never change the test to turn it green. If the expected result was wrong, go back to step 1.
+- Cleaning up the code is a separate change after green.
 
-`/qa-tdd Write one Vitest regression test for the public quantity rule. Exactly 100 is valid under R1. Use the approved local test target. Stop at the first meaningful failure and hand it to the developer.`
+## Return
 
-See [one test-first cycle](../../qa-kit/examples/SCENARIO.md#one-test-first-cycle).
+1. The agreed behaviour and where it is tested
+2. Red: the command and the failure message
+3. Green: the same command, with its counts and those of the suite
+4. What the test doesn't cover, and the next one to write
+
+See [one complete cycle](references/example.md).
+
+## Example
+
+`/qa-tdd Users can't order 100 items, but 100 is allowed. Show the bug with one failing test before anyone changes the code.`

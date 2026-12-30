@@ -1,54 +1,88 @@
-# QA Copilot Kit for Angular and .NET
+# QA Copilot Kit
 
-Use GitHub Copilot in VS Code to plan, write and independently review tests. Choose one of **6 roles**, then invoke one of **18 skills** with a concrete requirement. Start with the [prompt library](.github/qa-kit/PROMPTS.md) or follow [a two-editor conflict from UI to database](.github/qa-kit/examples/SCENARIO.md).
+Roles and commands that make GitHub Copilot plan, write, run and review tests for **Angular, .NET and Playwright**.
 
-| I need to… | Choose | Try |
-|---|---|---|
-| Find gaps in a repo or plan a change | `qa-planner` | `/qa-audit`, `/qa-plan`, `/qa-regression` |
-| Decide on interfaces, data or QA readiness | `qa-planner` | `/qa-contract`, `/qa-fixtures`, `/qa-environment` |
-| Start a harness or reproduce a bug test-first | The role for that layer | `/qa-bootstrap`, `/qa-tdd` |
-| Test TypeScript, Angular views and HTTP clients | `qa-angular` | [Vitest](.github/qa-kit/examples/VITEST.md), [Angular and HTTP](.github/qa-kit/examples/ANGULAR.md) |
-| Test C# rules, authorization and persistence | `qa-dotnet` | [xUnit and ASP.NET Core](.github/qa-kit/examples/DOTNET.md) |
-| Explore a UI or automate a browser journey | `qa-browser` | [Microsoft Playwright CLI and Playwright Test](.github/qa-kit/examples/PLAYWRIGHT.md) |
-| Challenge a test or investigate a failure | `qa-reviewer` | `/qa-review`, `/qa-triage` |
-| Design test checks and validate reports | `qa-ci` | [CI templates and report gate](.github/qa-kit/ci/README.md) |
+The testing advice comes from the people who make the tools. The kit includes exact copies of the skills published by Microsoft, the Angular team and other experts, and tells Copilot which one to follow for each task. It adds what a QA team needs around them: clear roles, limits on what may be changed or run, and a standard for what counts as proof. See [all sources](.github/qa-kit/SOURCES.md).
 
-## Install into a project
+## See what it does
 
-Keep this kit outside the target repository. Use a reviewed revision and start on a clean review branch in the target. From the kit directory, supply the existing Git root, including when applications are nested.
-
-```sh
-node ./install.mjs "$HOME/work/YourRepo"
-node ./install.mjs "$HOME/work/YourRepo" --apply
-```
-
-In Windows PowerShell use a path such as `"C:\work\YourRepo"`. The first command previews the copy. Review the list before applying. Only kit files under `.github/agents`, `.github/skills` and `.github/qa-kit` are distributed. The installer skips identical files and stops before copying if the source is incomplete, contains unexpected files under `.github`, or conflicts with a target file. Filesystem failures during the copy can leave partial changes. Inspect the diff and keep the kit in its own commit.
-
-The installer runs locally with Node and adds no dependencies, remote connections, active workflows or browser configuration. Without Node, merge just those three directories from a clean kit. Preserve existing project files. For upgrades, review conflicts against the previous kit revision. Check the [case ID naming convention](.github/qa-kit/ci/README.md#map-cases-to-the-manifest) before using the stricter report checker. To roll back, revert the isolated kit commit after checking for later changes and project-owned evidence.
-
-## First request
-
-Open the target root in VS Code, use the Copilot harness and select **qa-planner**. Check that only read and search tools are available. Send this in a fresh chat.
+Choose the role `qa-planner` and paste a ticket:
 
 ```text
-/qa-audit Trace one critical journey from the UI to storage. Identify existing tests, configured runners and what CI actually selects. Cite paths, unknowns and the smallest first test. Do not run commands.
+/qa-plan Plan the tests for this ticket. Ask if something important is missing.
+
+People can change the quantity of a draft.
+1. Only whole numbers from 1 to 100 are allowed.
+2. If someone else has saved in the meantime, the save is refused, and nobody's work may be lost.
+3. Only editors can save. Readers can look.
 ```
 
-Verify the response against the repository. Follow [Start here](.github/qa-kit/START.md) to create a local project profile and select the next role. A slash command loads instructions into the current session. Always check the role and permissions.
+You get a short list of test cases, most serious first, with the cheapest level for each. Three of them:
 
-## Provider guidance and rollout
+| Case ID | Priority | What could go wrong | Expected, and what must not happen | Level |
+|---|---|---|---|---|
+| `DRAFT_API_02` | P0 | An old version overwrites a newer one | 409. The stored draft doesn't change. | `/qa-api` |
+| `DRAFT_UI_01` | P0 | The page clears the field after a 409 | The typed quantity stays, with a message | `/qa-http` |
+| `DRAFT_RULE_01` | P1 | The limit is off by one | 0 and 101 are refused, 1 and 100 are allowed | `/qa-xunit` |
 
-The [source guide](.github/qa-kit/SOURCES.md) maps tasks to exact upstream skill revisions and official documentation. Use approved local copies or attachments for the installed stack. The kit adds QA-specific workflows and draws separately on community references. It does not install third-party skills or grant their permissions.
+You also get the open questions for the product owner and a prompt for writing the first test. [See the whole example](.github/skills/qa-plan/references/example.md).
 
-The [operating rules](.github/qa-kit/RULES.md) keep implementation scoped to tests, protect synthetic data and require honest evidence. Follow the [pilot checklist and validation record](.github/qa-kit/PILOT.md) before distributing to other teams. Your Copilot tenant, applications, protected runners and QA environment need their own validation.
+## Install
 
-## Verify the kit
+If your company has its own copy of this repository, use that address instead of `sanjay-deoram/qa-prompts-skills`.
 
-From this checkout, run the offline checks with a supported modern Node release and Python 3.
+**In VS Code, for all your projects.** Press F1, run **Chat: Install Plugin from Source** and enter `https://github.com/sanjay-deoram/qa-prompts-skills`.
+
+**In Copilot CLI, for all your projects:**
 
 ```sh
-node --test tests/kit.test.mjs
-python3 -B .github/qa-kit/ci/test_check_report.py
+copilot plugin marketplace add sanjay-deoram/qa-prompts-skills
+copilot plugin install qa-copilot-kit@qa-marketplace
 ```
 
-These checks cover the distributed files, role and prompt mappings, local links, installer behaviour and report gate. They do not execute your applications or enable CI.
+**In one repository, for everyone who works in it.** You need Node.js 22 or newer. The first command only shows what would be added:
+
+```sh
+git clone https://github.com/sanjay-deoram/qa-prompts-skills
+node qa-prompts-skills/install.mjs path/to/your-repository
+node qa-prompts-skills/install.mjs path/to/your-repository --apply
+```
+
+Which one to choose:
+
+| | Plugin | Copy in the repository |
+|---|---|---|
+| Works in | VS Code, Copilot CLI and the GitHub Copilot app | The same, plus Visual Studio, JetBrains IDEs (preview) and Copilot on GitHub.com |
+| Who gets it | You, in every project | Everyone who works in that repository |
+| Rules that apply by themselves when someone edits a test file | Not in Copilot CLI | Yes |
+| Update | `copilot plugin update qa-copilot-kit@qa-marketplace`, or **Chat: Update Plugins** in VS Code | Run the installer again |
+
+Introducing the kit to a whole company? Read the [rollout guide](docs/ROLLOUT.md).
+
+## Choose a role
+
+A role decides what Copilot may do. A command gives it the steps for one task. Choose the role first, then type the command.
+
+| Role | It can | Commands |
+|---|---|---|
+| `qa-planner` | read | `/qa-audit`, `/qa-plan`, `/qa-contract`, `/qa-fixtures`, `/qa-regression`, `/qa-environment` |
+| `qa-angular` | read, edit, run | `/qa-vitest`, `/qa-angular`, `/qa-http` |
+| `qa-dotnet` | read, edit, run | `/qa-xunit`, `/qa-api` |
+| `qa-browser` | read, edit, run | `/qa-explore`, `/qa-browser` |
+| `qa-reviewer` | read | `/qa-review`, `/qa-triage` |
+| `qa-ci` | read, edit | `/qa-ci` |
+
+`/qa-bootstrap`, `/qa-tdd` and `/qa-triage` also work with the three roles that can run tests.
+
+## Read next
+
+| | |
+|---|---|
+| [Your first 15 minutes](.github/qa-kit/START.md) | From installing to your first reviewed test, and what to do if something doesn't work |
+| [Prompt library](.github/qa-kit/PROMPTS.md) | A prompt for every command, what you get back and a full example |
+| [Practice application](examples/draft-editor/README.md) | A small app with faults that you can switch on, and exercises with known answers |
+| [Sources](.github/qa-kit/SOURCES.md) | Which provider's skill leads for which task, and where the kit deviates and why |
+| [Rollout guide](docs/ROLLOUT.md) | Pilot, distribution, updates and settings for a company |
+| [Contributing](CONTRIBUTING.md) | Change a role or skill, or update a provider's skill |
+
+The provider skills keep their own licences. They are listed in [third-party notices](.agents/THIRD_PARTY_NOTICES.md).

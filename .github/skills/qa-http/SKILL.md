@@ -1,36 +1,42 @@
 ---
 name: qa-http
-description: "Test Angular HttpClient, interceptors and component-service integration with controlled responses."
-argument-hint: "[service, component or route] [request and response contract] [plan or implement]"
-disable-model-invocation: true
+description: "Write, fix or run tests for Angular HttpClient: requests, responses, interceptors, error messages, double clicks and responses that arrive out of order. Use when a test must control what the server answers without calling it."
+argument-hint: "[service or component] [request and expected handling]"
 ---
-# qa-http
+# Test Angular HTTP requests
 
-Select `qa-angular`.
+Role: `qa-angular`. Load `qa-rules` and `angular-developer` first, and `vitest` if the project uses Vitest.
 
-Read [the QA rules](../../qa-kit/RULES.md), repository policies and any reviewed `.github/qa-kit/PROJECT.md`. Plan by default. Implement only explicitly requested tests. No production edits, secret access, deployments or remote QA. Inspect the target and hooks before any approved isolated run.
+Follow Angular's [HTTP testing guide](https://angular.dev/guide/http/testing) for the installed version. For how the application should use `HttpClient`, interceptors and `httpResource`, read `angular-developer` → `references/http-client.md`.
 
-## Capture a real client request without leaving the process
+## Steps
 
-1. Confirm Angular version, test target, actual client, interceptors and approved contract. Follow the [Angular HTTP testing guide](https://angular.dev/guide/http/testing) and the approved [angular-developer skill](../../qa-kit/SOURCES.md). Check for direct fetch, alternate clients and other side effects beyond Angular's testing backend. Stop if isolation is uncertain.
-2. Keep the client real. Include the component for a UI outcome. Configure `provideHttpClientTesting()` in modern TestBed. If supplying `provideHttpClient(...)`, including `withInterceptors([...])`, put it **before** the testing provider. Use the supported setup on older versions. Test one interceptor in isolation before testing chain order where relevant.
-3. Trigger the action or subscribe first. For a single observable result, start `firstValueFrom(...)`, capture and settle the request, then await the promise. Waiting for the result before flushing will stall the test.
-4. Use `HttpTestingController.expectOne({method, url})` for one request. The URL includes query parameters. If order is immaterial, match method and path with a predicate and check the full parameter set, including repeated values. Assert the relevant body, headers and version using synthetic values. Use `expectNone` for forbidden writes. For intentional duplicates use `match`, assert the exact count and settle each request.
-5. Check the specific outcome and `http.verify()` after every test. Matching removes a request from the outstanding list. Verification alone cannot prove a matched request completed. Flush, fail or explicitly prove cancellation for each one.
+1. **Keep the real client code.** Test the component together with its service when the user sees the result.
+2. **Set up the test backend** with `provideHttpClient(...)` first, including the interceptors you want to test, then `provideHttpClientTesting()`.
+3. **Act, then catch the request** with `http.expectOne({ method, url })`. The URL includes the query string. Check the body, and any header or parameter that matters.
+4. **Answer it** with `flush(...)`, or with `error(new ProgressEvent('error'))` when the network fails. Then `await fixture.whenStable()` and check what the user sees.
+5. **Call `http.verify()` in `afterEach`** to find requests nobody expected.
 
-## Select the failure mode from the requirement
+## Cases to consider
 
-| Case | Exercise and verify |
+| Case | How to test it |
 |---|---|
-| Pending save | Hold the first response, observe pending UI, try the second action, assert no duplicate, then complete the first. |
-| Server error | Flush the specified error body, HTTP status and status text. Pair the rejection with a success control. Assert distinct user outcomes and no unintended retry over the required window. |
-| Transport error | Use `request.error(new ProgressEvent('error'))` to simulate a network failure with status 0. Verify the agreed recovery. |
-| Competing reads | Match A before starting B. If the client cancels A, check `a.cancelled` before any response and flush only B. Otherwise flush B then A. Confirm B remains visible. Never globally ignore cancellations. |
+| Double click | Leave the first request unanswered, click again and expect no second request. |
+| Refused or failed | Flush the real status and error body. Check the message, and that the user's input is still there. |
+| Network down | Use `error(...)`. The status is 0. |
+| Old response arrives last | Start A, then B. If the client cancels A, check `requestA.cancelled` and answer only B. If not, answer B, then A, and check that B is still shown. |
+| Retry | Use fake timers to pass the retry delay, and count the requests. |
 
-## Return
+Always include one successful case. Otherwise a client that shows an error for every response would pass.
 
-Show the client request checks, observed outcome, replaced dependencies, selected test names, commands and actual results or blockers. The test backend cannot prove server binding, persistence or idempotency. Identify the corresponding `/qa-api` evidence. See the [worked example](../../qa-kit/examples/ANGULAR.md).
+## Watch for
 
-## Example request
+- A request that you caught but never answered isn't reported by `verify()`. Answer it, or check that it was cancelled.
+- If you start `firstValueFrom(...)`, answer the request before you `await` it, or the test hangs.
+- These tests prove how the client reacts to an answer. Use `/qa-api` to prove that the server gives that answer.
 
-`/qa-http Implement tests for DraftEditor with its real client. Hold PUT open, reject with 409, and prove the unsaved quantity survives. Include a 200 control and confirm no second write during the observed window.`
+See [a refused save and an accepted one, with the faults they catch](references/example.md).
+
+## Example
+
+`/qa-http Test the draft editor when a save is refused with a 409. The user must see a message and keep what they typed. Also test a normal save.`

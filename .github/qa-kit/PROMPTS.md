@@ -1,170 +1,286 @@
-# Choose a role and copy a prompt
+# Prompt library
 
-Select the agent in VS Code Copilot, check its tools, then send one slash command. The command loads a skill into the current chat. It does not select a role or grant permissions. A **plan** requests read-only guidance. **Implement** authorizes only the specified test assets. State separately whether an isolated run is approved.
+Choose the role, paste the prompt and replace the details with your own. Every command has a full example that shows the answer to expect.
 
-Attach the reviewed requirement, relevant source or diff, target project and any approved [provider reference](SOURCES.md). Replace the fictional draft examples with local facts. In a new chat include decisions from the previous step. Use sanitized evidence only.
-
-| Select this role | Start with | Requested tools |
+| I want to… | Role | Command |
 |---|---|---|
-| [qa-planner](../agents/qa-planner.agent.md) | Audit a repo, plan a requirement, compare contracts, design fixtures, assess a change or check readiness | Read, search |
-| [qa-angular](../agents/qa-angular.agent.md) | Pure TypeScript, Angular views and HTTP consumers | Read, search, edit, execute |
-| [qa-dotnet](../agents/qa-dotnet.agent.md) | C# rules, API and database integration | Read, search, edit, execute |
-| [qa-browser](../agents/qa-browser.agent.md) | Microsoft CLI exploration or Playwright Test automation | Read, search, edit, execute |
-| [qa-reviewer](../agents/qa-reviewer.agent.md) | Independent review or failure investigation | Read, search |
-| [qa-ci](../agents/qa-ci.agent.md) | GitHub Actions design or inert templates | Read, search, edit |
+| know what is tested today | `qa-planner` | [`/qa-audit`](#qa-audit) |
+| decide what to test for a ticket | `qa-planner` | [`/qa-plan`](#qa-plan) |
+| check whether the client, the API and the mocks agree | `qa-planner` | [`/qa-contract`](#qa-contract) |
+| stop tests from fighting over data or accounts | `qa-planner` | [`/qa-fixtures`](#qa-fixtures) |
+| know what to retest after a change | `qa-planner` | [`/qa-regression`](#qa-regression) |
+| know whether a test environment is ready | `qa-planner` | [`/qa-environment`](#qa-environment) |
+| set up tests where there are none | `qa-angular`, `qa-dotnet` or `qa-browser` | [`/qa-bootstrap`](#qa-bootstrap) |
+| show a bug with a failing test first | `qa-angular`, `qa-dotnet` or `qa-browser` | [`/qa-tdd`](#qa-tdd) |
+| test TypeScript logic | `qa-angular` | [`/qa-vitest`](#qa-vitest) |
+| test an Angular component, form or route | `qa-angular` | [`/qa-angular`](#qa-angular) |
+| test what a page does with a server's answer | `qa-angular` | [`/qa-http`](#qa-http) |
+| test a C# rule or class | `qa-dotnet` | [`/qa-xunit`](#qa-xunit) |
+| test an endpoint, a permission or what is stored | `qa-dotnet` | [`/qa-api`](#qa-api) |
+| look around a page or reproduce a bug | `qa-browser` | [`/qa-explore`](#qa-explore) |
+| test a user journey with Playwright | `qa-browser` | [`/qa-browser`](#qa-browser) |
+| know whether my tests are any good | `qa-reviewer` | [`/qa-review`](#qa-review) |
+| find out why a test failed | `qa-reviewer`, or a role that can run it | [`/qa-triage`](#qa-triage) |
+| trust a green build | `qa-ci` | [`/qa-ci`](#qa-ci) |
 
-## Understand the change with qa-planner
+## Write a good prompt
 
-### [qa-audit](../skills/qa-audit/SKILL.md) · qa-planner
+- **Give the expected result** and where it comes from. Copilot can't know it, and the code may contain the bug.
+- **Name the file, page or endpoint** if you know it.
+- **Say how far to go:** "plan", "write", "write and run" or "don't change anything".
+- **Leave out** passwords, tokens and customer data. Shorten logs to the part that matters.
 
-```text
-/qa-audit Trace saving a draft from the Angular route to storage. List each project, actual builder, runner, approved provider references and CI selection. Give paths, missing evidence and the smallest first three test changes. No commands.
-```
+## Work through a task
 
-### [qa-plan](../skills/qa-plan/SKILL.md) · qa-planner
+**A new feature**
 
-```text
-/qa-plan Two editors open v7. A saves 11, B submits 12 against v7. R2 requires a 409, 11 at v8, one accepted event and B's input retained. Map each risk to a public assertion, test ID, layer and owner. Separate a simultaneous race.
-```
+1. `qa-planner`: `/qa-plan [ticket]`
+2. The role and prompt that the plan ends with, one test at a time
+3. `qa-reviewer`, in a new chat: `/qa-review Would [test files] notice if this requirement is broken? [requirement]`
 
-### [qa-contract](../skills/qa-contract/SKILL.md) · qa-planner
+**A bug**
 
-```text
-/qa-contract Compare the Angular save client, approved API contract, C# response and mock. Check the version type, 409 status, version_conflict code and nullability. Show one mismatched example and the consumer and provider checks that would expose it.
-```
+1. `qa-browser`: `/qa-explore Reproduce this bug: [steps]. Expected: [result]. Don't change any data except your own.`
+2. The role for that level: `/qa-tdd Show this bug with one failing test: [bug]. Expected: [result].`
+3. A developer fixes the application. Then, in the same role: `/qa-tdd The fix is in this branch. Run the same test again without changing it, then the suite.`
 
-### [qa-fixtures](../skills/qa-fixtures/SKILL.md) · qa-planner
+**A test that fails now and then**
 
-```text
-/qa-fixtures Design two independent editor accounts and draft factories. Show how two parallel runs, one worker restart and partial setup failure affect ownership, cleanup and leak detection.
-```
+1. The role that can run it: `/qa-triage [test] fails now and then. Repeat it and find out why. Don't add retries or waits.`
+2. If tests disturb each other, `qa-planner`: `/qa-fixtures [test] and [test] fail when they run together. Design separate data for them.`
 
-### [qa-regression](../skills/qa-regression/SKILL.md) · qa-planner
+**A repository without tests you can trust**
 
-```text
-/qa-regression Review the attached base-to-head diff changing the shared version serializer. Map indirect consumers, deleted checks and required regression IDs. Separate predicted detection from supplied run evidence.
-```
+1. `qa-planner`: `/qa-audit Map the tests in this repository. The journey that matters most is [journey].`
+2. The first of the three tasks that the audit suggests
+3. `qa-ci`: `/qa-ci Review our pull request workflow. Could it be green although an important test didn't run?`
 
-### [qa-environment](../skills/qa-environment/SKILL.md) · qa-planner
+---
 
-```text
-/qa-environment Review the sanitized readiness record. The UI revision matches but the API revision is unknown. Identify blocked work, the missing proof, who can supply it and what can continue locally. Do not contact the host.
-```
+## Understand and plan
 
-## Start one test with the layer owner
+### /qa-audit
 
-### [qa-bootstrap](../skills/qa-bootstrap/SKILL.md) · qa-angular, qa-dotnet or qa-browser
-
-Choose the role matching the first argument. Use a separate request for each target.
-
-```text
-/qa-bootstrap angular portal — plan one test with the existing builder. Identify missing wiring, dependencies, discovery, verification and rollback. Preserve the current runner.
-```
-
-```text
-/qa-bootstrap dotnet — inspect solution filters, central versions, SDK and platform. Plan one xUnit project and a real boundary test. Show solution and CI changes. Do not install packages.
-```
-
-```text
-/qa-bootstrap browser — plan a local Playwright Test project and a read-only navigation smoke spec with the locked runner. Identify setup hooks, target containment and browser prerequisites. Do not initialize agents.
-```
-
-### [qa-tdd](../skills/qa-tdd/SKILL.md) · qa-angular, qa-dotnet or qa-browser
+Role `qa-planner`
 
 ```text
-/qa-tdd Write one Vitest regression test for the public quantity rule. Exactly 100 is valid under R1. Use the approved local test target. Stop at the first meaningful failure and hand it to the developer.
+/qa-audit Map the tests in this repository. The journey that matters most is saving a draft.
 ```
 
-After the developer provides a fix, use the same role and attach the original test, revision and first result.
+**You get:** every test project with its command and CI job, the three biggest risks, the first three things to do, and a page of project facts to check and save.
+
+[Example: tests that exist but never run](../skills/qa-audit/references/example.md)
+
+### /qa-plan
+
+Role `qa-planner`
 
 ```text
-/qa-tdd Verify the supplied fix with the unchanged boundary test in the approved isolated target. Compare both revisions and inputs. If green, run related cases and identify what is still unproven.
+/qa-plan Two people open the same draft. If the second save is based on an old version, it must be refused, and nobody's work may be lost.
 ```
 
-## Frontend with qa-angular
+**You get:** test cases with IDs, most serious first, the cheapest level for each, open questions, and a prompt for the first test.
 
-### [qa-vitest](../skills/qa-vitest/SKILL.md) · qa-angular
+[Example: from a ticket to a test plan](../skills/qa-plan/references/example.md)
+
+### /qa-contract
+
+Role `qa-planner`
 
 ```text
-/qa-vitest Implement tests for isValidQuantity. Only integers 1–100 are accepted. Prove both endpoints, both neighbours and a fraction. Use the current target and identify the cases that actually ran.
+/qa-contract Compare how the draft editor handles a refused save with what the API returns and what our mocks return.
 ```
 
-### [qa-angular](../skills/qa-angular/SKILL.md) · qa-angular
+**You get:** a table of what was agreed, what each side really does, the risk of each difference and a pair of tests that would show it.
+
+[Example: a client, an API and a mock that disagree](../skills/qa-contract/references/example.md)
+
+### /qa-fixtures
+
+Role `qa-planner`
 
 ```text
-/qa-angular Implement a TestBed case for DraftEditor. Invalid quantity shows feedback on blur. Correcting it to 1 enables Save. Use the real form, template and existing runner. State which browser behaviours remain unverified.
+/qa-fixtures Our tests share one editor account and fail when they run in parallel. Design accounts and drafts for two runs at the same time.
 ```
 
-### [qa-http](../skills/qa-http/SKILL.md) · qa-angular
+**You get:** a data plan with owners and clean-up, checked against crashes and parallel runs, and the first fixture to build.
+
+[Example: test accounts for parallel runs](../skills/qa-fixtures/references/example.md)
+
+### /qa-regression
+
+Role `qa-planner`. Attach the diff, or name the files that changed.
 
 ```text
-/qa-http Implement tests for DraftEditor and its real client. Hold PUT open, try a second click, then return 409. Assert the wire payload, preserved input and no second write. Include a successful 200 control.
+/qa-regression Review the attached diff of the shared date formatter. Who else uses it, and what should we retest?
 ```
 
-## Backend with qa-dotnet
+**You get:** each effect that users could notice, the test that would catch it or the one that is missing, and what to run now.
 
-### [qa-xunit](../skills/qa-xunit/SKILL.md) · qa-dotnet
+[Example: a small change that moves dates by a day](../skills/qa-regression/references/example.md)
+
+### /qa-environment
+
+Role `qa-planner`. Paste what you know about the environment. Copilot doesn't contact it.
 
 ```text
-/qa-xunit Implement a Theory for the inclusive quantity rule and a Fact proving a rejected draft cannot publish a saved event. Include an accepted control. Identify the installed xUnit major and matching runner command.
+/qa-environment The UI build matches the release, but nobody knows which API build is deployed. What can we still test?
 ```
 
-### [qa-api](../skills/qa-api/SKILL.md) · qa-dotnet
+**You get:** what is ready, not ready or unknown, who can fix it, and what you can test in the meantime.
+
+[Example: an environment with an unknown API build](../skills/qa-environment/references/example.md)
+
+## Start testing
+
+### /qa-bootstrap
+
+Role `qa-angular`, `qa-dotnet` or `qa-browser`, depending on the kind of tests
 
 ```text
-/qa-api Plan a two-editor stale PUT with WebApplicationFactory and an isolated instance of the existing DB provider. Verify the first commit, 409, surviving value and one accepted event. Identify host startup risks before any execution.
+/qa-bootstrap This Angular workspace has no Playwright tests. Show me what you want to add, then wait for my approval.
 ```
 
-## Browser work with qa-browser
+**You get:** a short plan to approve, then a small setup with one real test, and proof that it can fail.
 
-### [qa-explore](../skills/qa-explore/SKILL.md) · qa-browser
+[Example: a small Playwright setup](../skills/qa-bootstrap/references/example.md)
 
-Attach the approved loopback path, containment record and permitted actions. If unavailable, request a plan.
+### /qa-tdd
+
+Role `qa-angular`, `qa-dotnet` or `qa-browser`, depending on where the bug shows
 
 ```text
-/qa-explore Inspect the approved isolated draft fixture with playwright-cli. Identify Quantity and Save by role and name. Do not submit. Report observations and close your session.
+/qa-tdd Users can't order 100 items, but 100 is allowed. Show the bug with one failing test before anyone changes the code.
 ```
 
-### [qa-browser](../skills/qa-browser/SKILL.md) · qa-browser
+**You get:** one test that fails for the right reason, to hand to a developer. After the fix, the same test passing.
+
+[Example: one cycle for a bug](../skills/qa-tdd/references/example.md)
+
+## Test the frontend
+
+### /qa-vitest
+
+Role `qa-angular`
 
 ```text
-/qa-browser local-mocked — implement the documented keyboard flow after a 409. Prove the PUT payload, retained input and focus on Review conflict. Use the approved local build with no live API.
+/qa-vitest Test isValidQuantity. Only whole numbers from 1 to 100 are allowed. Run the tests and show me the results.
 ```
+
+**You get:** a table of cases at and around each limit, the result of the run, and the faults that the tests catch.
+
+[Example: a limit and a timer](../skills/qa-vitest/references/example.md)
+
+### /qa-angular
+
+Role `qa-angular`
 
 ```text
-/qa-browser real-qa — draft an offline Playwright Test spec for two independent editors. B must retain the unsaved value and see a conflict. Verify the surviving state independently. Identify missing fixtures. Do not contact QA.
+/qa-angular Test the quantity form. An invalid quantity shows a message when the user leaves the field, and correcting it lets them save.
 ```
 
-## CI and independent review
+**You get:** a test that uses the component like a person does and checks what they see.
 
-### [qa-ci](../skills/qa-ci/SKILL.md) · qa-ci
+[Example: a form and a guarded route](../skills/qa-angular/references/example.md)
+
+### /qa-http
+
+Role `qa-angular`
 
 ```text
-/qa-ci Draft inert PR and protected regression templates. Map each project to a command verified by supplied evidence or mark it pending. Show how missing reports, empty suites, retries, stale builds and failed cleanup block success. Do not activate workflows.
+/qa-http Test the draft editor when a save is refused with a 409. The user must see a message and keep what they typed. Also test a normal save.
 ```
 
-### [qa-review](../skills/qa-review/SKILL.md) · qa-reviewer
+**You get:** tests that control the server's answer and check both the request and the page.
+
+[Example: a refused save and an accepted one](../skills/qa-http/references/example.md)
+
+## Test the backend
+
+### /qa-xunit
+
+Role `qa-dotnet`
 
 ```text
-/qa-review Review the attached conflict test and CI diff against R2. Could a server that returns 409 but still writes pass? Identify the assertion that would catch it. Rank findings by impact and separate static predictions from demonstrated results.
+/qa-xunit Test the quantity rule. Only 1 to 100 is allowed. Run the tests and show me the results.
 ```
 
-### [qa-triage](../skills/qa-triage/SKILL.md) · qa-reviewer
+**You get:** a parameterised test, run with the right command for your test platform.
+
+[Example: a limit in C#](../skills/qa-xunit/references/example.md)
+
+### /qa-api
+
+Role `qa-dotnet`
 
 ```text
-/qa-triage The conflict check timed out first and passed on retry. Compare worker ownership, builds and request timing using the sanitized evidence. Rank hypotheses and give one safe local experiment. Do not edit, rerun or skip tests.
+/qa-api Test saving a draft. A save based on an old version must return 409 and must not change the stored draft. A read-only user must get 403.
 ```
 
-## Pass work between roles
+**You get:** tests that send real requests to your API in memory and read back what was stored.
 
-Use this short record in a new chat. Attach [detailed evidence](templates/EVIDENCE.md) when a decision depends on execution.
+[Example: a stale save and a read-only user](../skills/qa-api/references/example.md)
+
+## Test in the browser
+
+### /qa-explore
+
+Role `qa-browser`. Start the application first, or ask Copilot to.
 
 ```text
-Requirement [ID and source revision]
-Behaviour [boundary, actor, expected and forbidden effects]
-Context [project, files, versions and approved provider guidance]
-Evidence [case ID, test revision, first outcome and reference]
-Handoff [open questions, blocked actions and next role]
+/qa-explore Open http://127.0.0.1:4300 as two people who edit the same draft. Does either of them lose work? You may save drafts.
 ```
 
-Follow [the worked change](examples/SCENARIO.md) for a complete sequence.
+**You get:** what was tried, what happened, a bug report for each problem, and locators for the tests.
+
+[Example: two people edit the same draft](../skills/qa-explore/references/example.md)
+
+### /qa-browser
+
+Role `qa-browser`
+
+```text
+/qa-browser Write the scenario DRAFT_E2E_01 from specs/saving-a-draft.plan.md and run it.
+```
+
+**You get:** a Playwright test written from the live page, its result, and the faults it catches.
+
+[Example: a refused save must keep the user's work](../skills/qa-browser/references/example.md)
+
+## Check and protect
+
+### /qa-review
+
+Role `qa-reviewer`, in a new chat
+
+```text
+/qa-review Would tests/conflict.spec.ts catch it if a refused save lost the user's work? Don't change anything.
+```
+
+**You get:** defects that would slip through, most serious first, each with a file, a line and the smallest fix.
+
+[Example: a test that passes but proves little](../skills/qa-review/references/example.md)
+
+### /qa-triage
+
+Role `qa-reviewer` for logs and reports. To open a trace or repeat the test, use the role for that layer.
+
+```text
+/qa-triage DRAFT_E2E_01 passed on a retry in CI. Here is the report. Find out why. Don't change the application.
+```
+
+**You get:** the cause, how sure Copilot is, what it ruled out and who should act.
+
+[Example: a test that passed on the retry](../skills/qa-triage/references/example.md)
+
+### /qa-ci
+
+Role `qa-ci`
+
+```text
+/qa-ci Review our pull request workflow. Could it be green without running the Playwright tests? Suggest the smallest fix.
+```
+
+**You get:** each way to be green by mistake, the change that closes it, and a list of things to try before you rely on it.
+
+[Example: a green check that proves nothing](../skills/qa-ci/references/example.md)

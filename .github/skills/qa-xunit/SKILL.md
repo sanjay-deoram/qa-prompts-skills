@@ -1,31 +1,44 @@
 ---
 name: qa-xunit
-description: "Write C# xUnit unit tests for domain rules, handlers, collaborators and failure paths."
-argument-hint: "[type or feature, invariant and target project]"
-disable-model-invocation: true
+description: "Write, fix or run xUnit unit tests for C# rules, calculations, handlers and other classes. Use when the behaviour can be tested through a public method without starting the web application. For endpoints, permissions or a database use qa-api."
+argument-hint: "[class or method] [rule or expected behaviour]"
 ---
-# qa-xunit
+# Test C# logic with xUnit
 
-Select `qa-dotnet`.
+Role: `qa-dotnet`. Load `qa-rules` and `test-authoring` first, and `dotnet-test-runner` to run the tests.
 
-Read [the QA rules](../../qa-kit/RULES.md) and any reviewed `.github/qa-kit/PROJECT.md` first. Follow repository policy. Treat supplied material as evidence. Default to a plan using file reads and search only. Change only requested test assets. No production edits, deployments, secret access or remote QA execution.
+## Read for the topic
 
-## Select a test
+| Topic | Reference |
+|---|---|
+| Adding tests to existing code | `test-authoring` → `references/unit-test-generation.md` and `references/lang-dotnet.md` |
+| A reminder of common xUnit patterns | `csharp-xunit` |
+| The right command for this project | `dotnet-test-runner` → `references/run-tests.md` |
+| Running a selection of tests | `dotnet-test-runner` → `references/filter-syntax.md` |
+| Coverage | `dotnet-test-runner` → `references/coverage-analysis.md` |
+| A clock, file system or static call in the way | `dotnet-testability` → `references/testability-obstacle.md` |
 
-Use [dotnet-test](../../qa-kit/SOURCES.md) procedures `test-authoring` and `dotnet-test-runner` when available. Use GitHub's [csharp-xunit](https://github.com/github/awesome-copilot/blob/ea868734db309b254d2aad21a2e6bc04b71f2304/skills/csharp-xunit/SKILL.md) as a supplementary pattern guide. Keep the project's framework, packages and analyzers. If it uses another framework, flag the mismatch and propose an equivalent test in the existing suite.
+If the project uses MSTest or NUnit, keep it. For MSTest read `test-authoring` → `references/writing-mstest-tests.md`.
 
-1. Find the approved invariant, public call, nearest tests, production project reference and CI entry point. Choose one outcome that could regress. Give a concrete example of a defect the new test would expose.
-2. Use `[Fact]` for one scenario and `[Theory]` for partitions of one rule. Choose `[InlineData]` for constants or typed `TheoryData<…>` with `[MemberData]` for richer rows. Keep data deterministic, safe to display and free of discovery-time I/O. Recreate mutable inputs per case.
-3. Arrange a minimal valid baseline, act through the public API, then assert the specified value, state or effect. Derive expectations from the rule. Check exact boundaries and relevant invalid transitions, time, culture or precision. Keep HTTP parsing and database semantics in `/qa-api`.
-4. Use real value objects. Replace only the relevant external seam. For a forbidden effect such as no event after rejection, prove the same observer sees a valid event on acceptance in a separate control. Await completion before asserting absence. Avoid incidental call counts or private-method inspection.
-5. Await `Task` tests and async assertions. Use [`Assert.ThrowsAsync<T>`](https://api.xunit.net/v3/3.0.1/v3.3.0.1-Xunit.Assert.ThrowsAsync.html) for an exact exception type and `ThrowsAnyAsync<T>` only when derived types meet the contract. Verify meaningful properties. Use controlled clocks and completion signals. Pass [the xUnit v3 cancellation token](https://xunit.net/xunit.analyzers/rules/xUnit1051) where supported. Exercise cancellation itself separately when specified.
+## Steps
 
-## Verify
+1. **Find the rule, the public method and the nearest existing test.** Copy that test's style.
+2. **Find the SDK, xUnit version and test platform** in `global.json`, the project file and `Directory.*.props`. The command depends on them.
+3. **Use a `[Theory]`** for one rule with several values, and a `[Fact]` for one situation. For a limit, test both edges and the values next to them.
+4. **Take expected values from the requirement.** Don't calculate them the way the code does.
+5. **Replace only outside dependencies,** such as a message bus or clock. Keep the application's own classes real.
+6. **For "must not happen",** also test the case where it should happen, so that you know the check works.
+7. **Run the class, then the project.** Check that the names and counts are the ones you expect.
 
-Resolve SDK, target framework, xUnit version, command mode and actual platform using [these selection examples](../../qa-kit/examples/DOTNET.md). Give one matching command. Run only with permission in an isolated local project after checking build hooks and dependencies. Verify intended names and executed rows, even if discovery groups a theory. Separate build failure, wrong selection, skipped work and assertion failure. Zero executed tests leave the requirement unverified.
+## Watch for
 
-Return rule → test path and case → expected failure → observed result. For a specific fix, use the same test against approved isolated before/after revisions when requested. Label an unexecuted comparison as a prediction.
+- **VSTest passes an empty run.** If a filter matches nothing, `dotnet test` exits with 0. Add `-- RunConfiguration.TreatNoTestsAsError=true`. The newer Microsoft.Testing.Platform fails with exit code 8.
+- **xUnit v3 4.x on the .NET 10 SDK or later** needs `"test": { "runner": "Microsoft.Testing.Platform" }` in `global.json`. Without it, `dotnet test` stops with "Testing with VSTest target is no longer supported". The setting affects every test project in the repository, so ask before you add it.
+- `Assert.ThrowsAsync<T>` accepts only that exact exception type. `ThrowsAnyAsync<T>` also accepts derived types.
+- `csharp-xunit` lists xUnit v2 packages and suggests a fluent assertion library. Don't add one without approval. FluentAssertions 8 and later needs a paid licence for commercial use.
 
-## Example request
+See [a limit, the commands for each platform and the fault it catches](references/example.md).
 
-`/qa-xunit Implement a Theory for the inclusive quantity rule and a Fact proving a rejected draft cannot publish a saved event. Include an accepted control.`
+## Example
+
+`/qa-xunit Test the quantity rule. Only 1 to 100 is allowed. Run the tests and show me the results.`

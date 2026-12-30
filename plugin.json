@@ -1,0 +1,10 @@
+{
+  "name": "qa-copilot-kit",
+  "version": "1.0.0",
+  "description": "QA roles and skills for Angular, .NET and Playwright that follow the tool providers' own skills.",
+  "repository": "https://github.com/sanjay-deoram/qa-prompts-skills",
+  "keywords": ["qa", "testing", "playwright", "angular", "vitest", "xunit", "dotnet"],
+  "agents": ".github/agents/",
+  "skills": [".github/skills/", ".agents/skills/"],
+  "rules": ".github/instructions/"
+}

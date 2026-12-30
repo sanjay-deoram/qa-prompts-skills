@@ -1,0 +1,80 @@
+# Test checks for pull requests.
+# Copy this file to .github/workflows/qa-pr.yml, delete the jobs you don't need and
+# adjust every line marked CHANGE. The pipeline guide in this skill explains each step.
+name: QA pull request
+
+on:
+  pull_request:
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-pr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  angular:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15 # CHANGE
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json # CHANGE: the file that sets your Node.js version
+          cache: npm
+      - run: npm ci
+      - name: Run the tests
+        run: npx ng test --watch=false --reporters=default --reporters=junit --output-file="$RUNNER_TEMP/angular.xml" # CHANGE
+      - name: Check the required cases
+        run: python3 .github/qa/check_report.py junit "$RUNNER_TEMP/angular.xml" .github/qa/angular.json
+
+  dotnet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15 # CHANGE
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json # CHANGE: or use dotnet-version
+      - run: dotnet restore --locked-mode # CHANGE: remove --locked-mode if you have no packages.lock.json
+      # CHANGE: this is the command for Microsoft.Testing.Platform. The guide has the one for VSTest.
+      - name: Run the tests
+        run: >
+          dotnet test --project tests/Drafts.Tests --no-restore --configuration Release
+          --results-directory "$RUNNER_TEMP" --report-xunit-trx --report-xunit-trx-filename dotnet.trx
+      - name: Check the required cases
+        run: python3 .github/qa/check_report.py trx "$RUNNER_TEMP/dotnet.trx" .github/qa/dotnet.json
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20 # CHANGE
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json # CHANGE: the file that sets your Node.js version
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium # CHANGE: the browsers you test
+      - name: Run the tests
+        run: npx playwright test
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/browser.json
+      - name: Check the required cases
+        run: python3 .github/qa/check_report.py playwright "$RUNNER_TEMP/browser.json" .github/qa/browser.json
+      - name: Keep the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7

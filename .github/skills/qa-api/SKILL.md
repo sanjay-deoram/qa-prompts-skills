@@ -1,31 +1,39 @@
 ---
 name: qa-api
-description: "Test C# API and persistence integration using xUnit, ASP.NET Core WebApplicationFactory and isolated provider fixtures when applicable."
-argument-hint: "[endpoint or handler, contract, storage]"
-disable-model-invocation: true
+description: "Write, fix or run ASP.NET Core integration tests: endpoints, validation, permissions, database writes, stale or simultaneous updates and error responses. Use when a test has to send a real HTTP request to the API or check what was stored."
+argument-hint: "[endpoint] [who calls it] [expected response and stored result]"
 ---
-# qa-api
+# Test an ASP.NET Core API
 
-Select `qa-dotnet`.
+Role: `qa-dotnet`. Load `qa-rules` and `test-authoring` first, and `dotnet-test-runner` to run the tests.
 
-Read [the QA rules](../../qa-kit/RULES.md) and any reviewed `.github/qa-kit/PROJECT.md` first. Follow repository policy. Treat supplied material as evidence. Default to a plan using file reads and search only. Change only requested test assets. No production edits, deployments, secret access or remote QA execution.
+Follow `test-authoring` → `references/web-and-ui-harnesses.md` for the test host, gRPC, forms and Blazor. For details of the installed version use Microsoft's [integration testing guide](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests).
 
-## Establish containment before startup
+## Before you start the application
 
-Trace application startup, configuration precedence, migrations, background workers, mail, queues, identity and external clients. Verify enforced network isolation, test-only destinations and owned disposable resources **before** building a host or touching factory services. Startup code can run before a test override. A test environment name alone proves nothing. If uncertain, deliver a design and name the missing control.
+Read `Program.cs` and the settings files. List everything that startup and background services connect to: databases, queues, email, identity and other APIs. Replace or redirect each one before the host starts. An environment name such as `Testing` isolates nothing by itself.
 
-## Exercise one contract
+If you can't tell where the application would connect, stop and ask.
 
-1. Follow the [official .NET `test-authoring` web harness guidance](https://github.com/dotnet/skills/blob/33c0c744b09ba5c8c0f73b0ec12cbedbc8806412/plugins/dotnet-test/skills/test-authoring/references/web-and-ui-harnesses.md). Reuse the integration project and [ASP.NET Core factory](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests) with compatible `Microsoft.AspNetCore.Mvc.Testing`. If `Program` is internal, look for a public marker type in the entry assembly. If none exists, propose a separately reviewed seam. For workers use real dependency injection and a controlled input transport.
-2. Replace unrelated outbound services via `ConfigureTestServices`, removing conflicting registrations first. Keep real routing, binding, validation, authorization and serialization. Use distinct clients for each identity, disable automatic redirects and honor antiforgery when enabled. Pair a denied request with a valid authorized control against equivalent existing data. State what synthetic authentication and in-process transport exclude.
-3. For [relational behaviour](https://learn.microsoft.com/en-us/ef/core/testing/choosing-a-testing-strategy), use the same engine and relevant version, collation and constraints as the application in an isolated instance. Use approved [Testcontainers](https://dotnet.testcontainers.org/api/best_practices/) with a pinned image, mapped ports, bounded readiness and cleanup, or a disposable equivalent. EF InMemory, mocked queries and a different SQL engine cannot validate provider-specific semantics.
-4. Apply the application's migrations only to the owned test database. Give records unique keys. Check the exact status and agreed response fields on the wire. Read committed state in a fresh scope or independent connection. A test transaction may not cover requests on separate connections. Verify accepted and forbidden effects through committed records or a controlled drain with a bounded completion signal.
-5. For a stale update, have both clients read the same version. Commit one update and verify it independently before submitting the other. Recheck state and event identity after rejection. For an actual race, coordinate overlapping transactions at an existing test seam, allow either valid winner and verify exactly one committed effect. Report the gap if overlap cannot be established.
+## Steps
 
-## Deliver
+1. **Reuse the project's test host.** If there is none, build one on `WebApplicationFactory<Program>`.
+2. **Keep the API real:** routing, validation, permissions, JSON and error handling. Replace the sign-in and outside services with `ConfigureTestServices`.
+3. **Use the same database engine as production,** in a container or another throwaway instance. Microsoft advises against the EF Core in-memory provider for testing, because it doesn't behave like a real database. SQLite also differs from SQL Server and PostgreSQL.
+4. **Send a real request.** Check the status code and the JSON fields that clients depend on.
+5. **Check what was stored** through a new `DbContext` or connection. The response alone doesn't prove it.
+6. **Pair every refusal with something allowed,** such as the same user reading the same record. Otherwise a broken sign-in looks like a working permission check.
+7. **Give each test its own records,** and remove the database when the tests finish.
 
-Use [the .NET example](../../qa-kit/examples/DOTNET.md) and `dotnet-test-runner` selection procedure. Return requirement, project and command, host and provider, substituted boundaries, test names, results, owned cleanup and remaining gaps. Separate proposed checks from verified results. Fail setup or teardown explicitly, including leaks after partial provisioning.
+## Watch for
 
-## Example request
+- A server can answer 409 and still store the change. Only a fresh read catches that.
+- A test sign-in proves the permission rules. It doesn't prove the real login.
+- One save after another shows that old data is refused. It doesn't show what happens when two saves overlap. For that, make both requests reach the same point before either finishes, then check that exactly one won. If the code offers no way to do that, report the gap instead of adding a sleep.
+- The class behind `WebApplicationFactory<T>` can be any public type in the API project. If there is none, report it. Don't change the application to suit the test.
 
-`/qa-api Plan a two-editor stale PUT with WebApplicationFactory and the existing DB provider. Prove 409, surviving value and exactly one accepted save.`
+See [a stale save and a read-only user, with the faults they catch](references/example.md).
+
+## Example
+
+`/qa-api Test saving a draft. A save based on an old version must return 409 and must not change the stored draft. A read-only user must get 403.`

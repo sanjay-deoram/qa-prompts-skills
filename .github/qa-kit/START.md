@@ -1,12 +1,24 @@
 # Your first 15 minutes
 
-You need GitHub Copilot in your editor and a repository with some tests. The steps use VS Code. Other editors have the same roles and commands, but the menus differ.
+You need GitHub Copilot and a repository with some tests. The steps use VS Code. The roles and commands are the same in other editors, but the menus differ.
 
-## 1. Check that Copilot sees the kit
+## 1. Open the kit next to your project
 
-Open your repository and a new Copilot chat. Type `/qa`. You should see 18 commands. Then open the agent menu at the bottom of the chat. You should see six roles that start with `qa-`.
+There is nothing to install. If your team has already copied the kit into your repository, open the repository and do only the last of these points.
 
-If you installed the kit as a plugin in Copilot CLI, the role names start with `qa-copilot-kit:`.
+1. Clone the kit into the folder where your projects are:
+
+   ```sh
+   git clone https://github.com/sanjay-deoram/qa-prompts-skills
+   ```
+
+2. In VS Code, open your own project first. Copilot works in the first folder of the window.
+3. Choose **File > Add Folder to Workspace…** and select `qa-prompts-skills`. VS Code may ask whether you trust the authors. Copilot works only in folders that you trust.
+4. Open a new Copilot chat and type `/qa`. You should see 18 commands. Then open the **Agent** menu below the text field. You should see six roles that start with `qa-`.
+
+To open both together again later, save them with **File > Save Workspace As…**.
+
+In Copilot CLI, start in your project with `copilot --add-dir ../qa-prompts-skills` and choose the role with `/agent`.
 
 ## 2. Find out what is tested today
 
@@ -16,7 +28,7 @@ Choose the role **qa-planner** and paste this prompt with your own journey:
 /qa-audit Map the tests in this repository. The journey that matters most is placing an order.
 ```
 
-Compare a few lines of the answer with the repository. The answer ends with a page of project facts: test commands, versions and the addresses that tests may use. Correct it, save it as `.github/instructions/qa-project.instructions.md` and commit it. From then on Copilot knows these facts in every chat, for everyone on the team.
+Compare a few lines of the answer with the repository. The answer ends with a page of project facts: test commands, versions and the addresses that tests may use. Correct it, save it in your project as `.github/instructions/qa-project.instructions.md` and commit it. From then on Copilot knows these facts in every chat, for everyone on the team.
 
 ## 3. Plan the tests for a real ticket
 
@@ -53,22 +65,18 @@ That's the whole cycle: audit, plan, write, review. The [prompt library](PROMPTS
 
 | Problem | Try this |
 |---|---|
-| `/qa` shows no commands | Open the folder that contains `.github`, not a folder inside it. Start a new chat. Run **Chat: Open Customizations** and look under **Skills**. Your organization can also switch skills and plugins off. |
+| `/qa` shows no commands | Add the folder `qa-prompts-skills` itself, not the folder above it. Start a new chat. Run **Chat: Open Customizations** and look under **Skills**. Your organization can also switch off Copilot's agents. |
 | The roles are missing | Look in **Chat: Open Customizations** under **Agents**. |
+| Every role appears twice | Your repository already has a copy of the kit. Take `qa-prompts-skills` out of the window. |
+| Copilot works in the kit and not in your project | Your project has to be the first folder in the window. |
 | Copilot can't edit or run anything | The roles qa-planner and qa-reviewer only read. Switch to the role named in the plan. |
 | It uses the wrong command or test runner | Correct the project facts from step 2. |
 | It ignores the provider's advice | Name the skill in your prompt, for example "Load `playwright-cli` first". |
 | `playwright-cli` isn't found | Projects with Playwright 1.59 or newer have it built in: `npx playwright cli`. Otherwise ask your team before you install it with `npm install -g @playwright/cli@latest`. |
 | It refuses to use a shared test environment | Only addresses under "Allowed test targets" in the project facts are allowed. Ask the owner of the environment before you add one. |
 
-## Update or remove the kit
+## Get the newest version
 
-With the plugin, use **Chat: Update Plugins** in VS Code or `copilot plugin update qa-copilot-kit@qa-marketplace`.
+Run `git pull` in `qa-prompts-skills` and start a new chat. `CHANGELOG.md` says what is new.
 
-With a copy in the repository, get the newest version of the kit and run its installer again:
-
-```sh
-node install.mjs path/to/your-repository --apply
-```
-
-It never overwrites a file that your team has changed. It lists such files and stops. To keep your own version of a file or folder, add `--keep` and its path. To take the kit out again, add `--remove`.
+If your repository has a copy of the kit, the person who added it copies the new version.

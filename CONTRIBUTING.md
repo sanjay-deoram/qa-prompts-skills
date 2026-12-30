@@ -1,6 +1,6 @@
 # Contributing
 
-You need Node.js 22 or newer, Python 3.10 or newer and Git. There is nothing to install.
+To change the kit, you need Node.js 22 or newer, Python 3.10 or newer and Git. The tests need no packages.
 
 ## Where things are
 
@@ -9,11 +9,13 @@ You need Node.js 22 or newer, Python 3.10 or newer and Git. There is nothing to 
 | `.github/agents` | The six roles |
 | `.github/skills` | The 18 commands, and `qa-rules`, which all of them share |
 | `.github/instructions` | Rules that apply by themselves when someone edits a test file |
-| `.github/qa-kit` | Guides that are copied into repositories together with the kit |
+| `.github/qa-kit` | The guides that people need for their daily work |
 | `.agents` | Exact copies of the providers' skills, their versions and licences |
 | `examples/draft-editor` | The practice application |
-| `scripts`, `install.mjs`, `tests` | Tools and tests for this repository |
-| `plugin.json`, `.github/plugin` | The plugin and its marketplace |
+| `docs` | The rollout guide |
+| `scripts`, `tests` | Tools and tests for this repository |
+
+Teams can copy the whole folders `.agents` and `.github` into their own repositories. So put nothing there that belongs only to this one, such as a workflow. Guides in `.github` link only to files in these two folders.
 
 ## Change a role or command
 
@@ -63,8 +65,7 @@ To add a skill, add its provider, repository, path and license to `.agents/provi
 
 Never edit a copied skill. If it is wrong, tell its author, and add a rule to the kit in the meantime.
 
-## Publish a version
+## Publish a change
 
-1. Describe the change in [CHANGELOG](CHANGELOG.md).
-2. Set the same version in `plugin.json` and in `.github/plugin/marketplace.json`, so that people can see which one they have.
-3. Run all tests, merge, and publish a tag such as `v1.1.0`. Everyone who hasn't pinned a tag gets each change on the default branch at the next update, even without a new version number.
+1. Describe it in the [changelog](CHANGELOG.md). List files that you deleted under "Removed", because teams with a copy have to delete them too.
+2. Run all tests and merge. That's all: people get the change with their next `git pull`.

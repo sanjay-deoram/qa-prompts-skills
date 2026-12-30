@@ -1,6 +1,6 @@
 # Prompt library
 
-Choose the role, paste the prompt and replace the details with your own. Every command has a full example that shows the answer to expect.
+[Open the kit](START.md#1-open-the-kit-next-to-your-project), choose the role, paste the prompt and replace the details with your own. Every command has a full example that shows the answer to expect, and a page with the steps that Copilot follows.
 
 | I want to… | Role | Command |
 |---|---|---|
@@ -69,7 +69,7 @@ Role `qa-planner`
 
 **You get:** every test project with its command and CI job, the three biggest risks, the first three things to do, and a page of project facts to check and save.
 
-[Example: tests that exist but never run](../skills/qa-audit/references/example.md)
+[Example: tests that exist but never run](../skills/qa-audit/references/example.md) · [Steps](../skills/qa-audit/SKILL.md)
 
 ### /qa-plan
 
@@ -81,7 +81,7 @@ Role `qa-planner`
 
 **You get:** test cases with IDs, most serious first, the cheapest level for each, open questions, and a prompt for the first test.
 
-[Example: from a ticket to a test plan](../skills/qa-plan/references/example.md)
+[Example: from a ticket to a test plan](../skills/qa-plan/references/example.md) · [Steps](../skills/qa-plan/SKILL.md)
 
 ### /qa-contract
 
@@ -93,7 +93,7 @@ Role `qa-planner`
 
 **You get:** a table of what was agreed, what each side really does, the risk of each difference and a pair of tests that would show it.
 
-[Example: a client, an API and a mock that disagree](../skills/qa-contract/references/example.md)
+[Example: a client, an API and a mock that disagree](../skills/qa-contract/references/example.md) · [Steps](../skills/qa-contract/SKILL.md)
 
 ### /qa-fixtures
 
@@ -105,7 +105,7 @@ Role `qa-planner`
 
 **You get:** a data plan with owners and clean-up, checked against crashes and parallel runs, and the first fixture to build.
 
-[Example: test accounts for parallel runs](../skills/qa-fixtures/references/example.md)
+[Example: test accounts for parallel runs](../skills/qa-fixtures/references/example.md) · [Steps](../skills/qa-fixtures/SKILL.md)
 
 ### /qa-regression
 
@@ -117,7 +117,7 @@ Role `qa-planner`. Attach the diff, or name the files that changed.
 
 **You get:** each effect that users could notice, the test that would catch it or the one that is missing, and what to run now.
 
-[Example: a small change that moves dates by a day](../skills/qa-regression/references/example.md)
+[Example: a small change that moves dates by a day](../skills/qa-regression/references/example.md) · [Steps](../skills/qa-regression/SKILL.md)
 
 ### /qa-environment
 
@@ -129,7 +129,7 @@ Role `qa-planner`. Paste what you know about the environment. Copilot doesn't co
 
 **You get:** what is ready, not ready or unknown, who can fix it, and what you can test in the meantime.
 
-[Example: an environment with an unknown API build](../skills/qa-environment/references/example.md)
+[Example: an environment with an unknown API build](../skills/qa-environment/references/example.md) · [Steps](../skills/qa-environment/SKILL.md)
 
 ## Start testing
 
@@ -143,7 +143,7 @@ Role `qa-angular`, `qa-dotnet` or `qa-browser`, depending on the kind of tests
 
 **You get:** a short plan to approve, then a small setup with one real test, and proof that it can fail.
 
-[Example: a small Playwright setup](../skills/qa-bootstrap/references/example.md)
+[Example: a small Playwright setup](../skills/qa-bootstrap/references/example.md) · [Steps](../skills/qa-bootstrap/SKILL.md)
 
 ### /qa-tdd
 
@@ -155,7 +155,7 @@ Role `qa-angular`, `qa-dotnet` or `qa-browser`, depending on where the bug shows
 
 **You get:** one test that fails for the right reason, to hand to a developer. After the fix, the same test passing.
 
-[Example: one cycle for a bug](../skills/qa-tdd/references/example.md)
+[Example: one cycle for a bug](../skills/qa-tdd/references/example.md) · [Steps](../skills/qa-tdd/SKILL.md)
 
 ## Test the frontend
 
@@ -169,7 +169,7 @@ Role `qa-angular`
 
 **You get:** a table of cases at and around each limit, the result of the run, and the faults that the tests catch.
 
-[Example: a limit and a timer](../skills/qa-vitest/references/example.md)
+[Example: a limit and a timer](../skills/qa-vitest/references/example.md) · [Steps](../skills/qa-vitest/SKILL.md)
 
 ### /qa-angular
 
@@ -181,7 +181,7 @@ Role `qa-angular`
 
 **You get:** a test that uses the component like a person does and checks what they see.
 
-[Example: a form and a guarded route](../skills/qa-angular/references/example.md)
+[Example: a form and a guarded route](../skills/qa-angular/references/example.md) · [Steps](../skills/qa-angular/SKILL.md)
 
 ### /qa-http
 
@@ -193,7 +193,7 @@ Role `qa-angular`
 
 **You get:** tests that control the server's answer and check both the request and the page.
 
-[Example: a refused save and an accepted one](../skills/qa-http/references/example.md)
+[Example: a refused save and an accepted one](../skills/qa-http/references/example.md) · [Steps](../skills/qa-http/SKILL.md)
 
 ## Test the backend
 
@@ -207,7 +207,7 @@ Role `qa-dotnet`
 
 **You get:** a parameterised test, run with the right command for your test platform.
 
-[Example: a limit in C#](../skills/qa-xunit/references/example.md)
+[Example: a limit in C#](../skills/qa-xunit/references/example.md) · [Steps](../skills/qa-xunit/SKILL.md)
 
 ### /qa-api
 
@@ -219,7 +219,7 @@ Role `qa-dotnet`
 
 **You get:** tests that send real requests to your API in memory and read back what was stored.
 
-[Example: a stale save and a read-only user](../skills/qa-api/references/example.md)
+[Example: a stale save and a read-only user](../skills/qa-api/references/example.md) · [Steps](../skills/qa-api/SKILL.md)
 
 ## Test in the browser
 
@@ -233,7 +233,7 @@ Role `qa-browser`. Start the application first, or ask Copilot to.
 
 **You get:** what was tried, what happened, a bug report for each problem, and locators for the tests.
 
-[Example: two people edit the same draft](../skills/qa-explore/references/example.md)
+[Example: two people edit the same draft](../skills/qa-explore/references/example.md) · [Steps](../skills/qa-explore/SKILL.md)
 
 ### /qa-browser
 
@@ -245,7 +245,7 @@ Role `qa-browser`
 
 **You get:** a Playwright test written from the live page, its result, and the faults it catches.
 
-[Example: a refused save must keep the user's work](../skills/qa-browser/references/example.md)
+[Example: a refused save must keep the user's work](../skills/qa-browser/references/example.md) · [Steps](../skills/qa-browser/SKILL.md)
 
 ## Check and protect
 
@@ -259,7 +259,7 @@ Role `qa-reviewer`, in a new chat
 
 **You get:** defects that would slip through, most serious first, each with a file, a line and the smallest fix.
 
-[Example: a test that passes but proves little](../skills/qa-review/references/example.md)
+[Example: a test that passes but proves little](../skills/qa-review/references/example.md) · [Steps](../skills/qa-review/SKILL.md)
 
 ### /qa-triage
 
@@ -271,7 +271,7 @@ Role `qa-reviewer` for logs and reports. To open a trace or repeat the test, use
 
 **You get:** the cause, how sure Copilot is, what it ruled out and who should act.
 
-[Example: a test that passed on the retry](../skills/qa-triage/references/example.md)
+[Example: a test that passed on the retry](../skills/qa-triage/references/example.md) · [Steps](../skills/qa-triage/SKILL.md)
 
 ### /qa-ci
 
@@ -283,4 +283,4 @@ Role `qa-ci`
 
 **You get:** each way to be green by mistake, the change that closes it, and a list of things to try before you rely on it.
 
-[Example: a green check that proves nothing](../skills/qa-ci/references/example.md)
+[Example: a green check that proves nothing](../skills/qa-ci/references/example.md) · [Steps](../skills/qa-ci/SKILL.md)

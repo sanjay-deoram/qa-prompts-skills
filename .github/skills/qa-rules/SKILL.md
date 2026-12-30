@@ -40,6 +40,7 @@ If a provider skill isn't available, say so and use the official documentation f
 
 ## Stay inside the task
 
+- Work in the user's project. This kit may be open next to it as a separate folder. Don't map, test or change that folder, unless the user asks for its practice application.
 - If the user asks you to write, fix or run tests, do it. If they ask for a plan or a review, don't edit files. If it isn't clear, plan first and ask.
 - Change only tests, test data, test configuration and CI checks. If the application is wrong or can't be tested as it is, report it with evidence and leave the change to the developer.
 - Keep the project's test framework, runner and conventions. Get approval before you add packages, change runners or upgrade versions.

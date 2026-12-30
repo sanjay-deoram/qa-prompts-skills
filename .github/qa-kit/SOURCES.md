@@ -47,7 +47,7 @@ Each of these was a decision. The skill that is affected says the same.
 |---|---|
 | [Playwright's Test Agents](https://playwright.dev/docs/test-agents) | They belong to the Playwright version in each project, so they can't be shipped here. `/qa-browser` uses the same files and explains how to add them. |
 | Playwright's component testing skill | It covers React and Vue, not Angular. |
-| The agents in Microsoft's [`dotnet-test` plugin](https://github.com/dotnet/skills/tree/33c0c744b09ba5c8c0f73b0ec12cbedbc8806412/plugins/dotnet-test) | They can also change application code. The skills work without them. A .NET team that wants to generate tests for a whole project can install that plugin as well. |
+| The agents in Microsoft's [`dotnet-test` plugin](https://github.com/dotnet/skills/tree/33c0c744b09ba5c8c0f73b0ec12cbedbc8806412/plugins/dotnet-test) | They can also change application code. The skills work without them. |
 | `angular-new-app` | It creates applications. |
 | Prompt files (`.prompt.md`) | [VS Code advises skills instead](https://code.visualstudio.com/docs/agent-customization/prompt-files). Prompt files run only in its older chat mode, which will be removed by February 2027. |
 

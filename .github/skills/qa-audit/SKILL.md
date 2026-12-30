@@ -9,7 +9,7 @@ Role: `qa-planner`. Load `qa-rules` first. Read and search only.
 
 ## Steps
 
-1. **List the projects.** Find Angular workspaces, .NET solutions, test projects and Playwright configs, including nested ones. Skip build output, `node_modules` and `.agents`.
+1. **List the projects.** Find Angular workspaces, .NET solutions, test projects and Playwright configs, including nested ones. Skip build output, `node_modules`, `.agents` and this kit's own folder.
 2. **Identify each test runner** from the lockfile and configuration.
    - .NET: follow `dotnet-test-runner` → `references/platform-detection.md`. The same xUnit project can run on VSTest or Microsoft.Testing.Platform, and the commands differ.
    - Angular: read the `test` target in `angular.json` or `project.json`.
@@ -28,7 +28,7 @@ Role: `qa-planner`. Load `qa-rules` first. Read and search only.
 1. A table: project, framework and version, runner, command, CI job, required or not
 2. The three biggest risks, each with the file that shows it and what users would notice
 3. The first three tests to add, smallest first, each with its role and skill
-4. A filled-in [QA project facts file](assets/qa-project.instructions.md). Use only facts from the repository and write "unknown" for the rest. Ask the user to check it and save it as `.github/instructions/qa-project.instructions.md`, where Copilot loads it for everyone.
+4. A filled-in [QA project facts file](assets/qa-project.instructions.md). Use only facts from the repository and write "unknown" for the rest. Ask the user to check it and save it in the project as `.github/instructions/qa-project.instructions.md`, where Copilot loads it for everyone.
 
 See [an audit that finds tests nobody runs](references/example.md).
 

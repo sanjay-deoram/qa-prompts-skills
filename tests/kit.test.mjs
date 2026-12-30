@@ -51,7 +51,7 @@ const commands = {
 };
 
 const skillFile = name => `.github/skills/${name}/SKILL.md`;
-const copied = markdown('.github'); // These files also end up in other repositories.
+const copied = markdown('.github'); // Teams can copy this folder into their own repositories.
 const guides = ['README.md', 'CONTRIBUTING.md', ...markdown('docs'), 'examples/draft-editor/README.md'];
 
 /** Splits a file into its settings and its text. The kit writes settings as JSON values, one per line. */
@@ -116,21 +116,25 @@ test('the README and the prompt library show every command', () => {
     const [prompt] = matches(read(skillFile(name)), /\n## Example\n\n`(\/.+)`\n$/g);
     assert.ok(prompt?.startsWith(`/${name} `), `${name}: end the skill with an example prompt`);
     assert.ok(sections[name].includes(`\n${prompt}\n`), `${name}: the library shows another prompt than the skill`);
-    assert.ok(sections[name].includes(`](../skills/${name}/references/example.md)`), `${name}: link the example`);
+    for (const file of ['references/example.md', 'SKILL.md']) {
+      assert.ok(sections[name].includes(`](../skills/${name}/${file})`), `${name}: the library doesn't link to ${file}`);
+    }
     assert.ok(finder.includes(`[\`/${name}\`](#${name})`), `${name} is missing in the first table of the library`);
-    assert.ok(choose.includes(`\`/${name}\``), `${name} is missing in the README`);
+    const link = `[\`/${name}\`](.github/qa-kit/PROMPTS.md#${name})`;
+    assert.ok(choose.includes(link), `the README doesn't link to ${name}`);
     if (users.length > 1) continue;
     assert.ok(sections[name].split('```')[0].includes(`Role \`${users[0]}\``), `${name}: the library names another role`);
-    assert.match(choose, new RegExp(`^\\| \`${users[0]}\` .*\`/${name}\``, 'm'), `${name}: the README names another role`);
+    const row = choose.split('\n').find(line => line.startsWith(`| [\`${users[0]}\`]`)) ?? '';
+    assert.ok(row.includes(link), `${name}: the README names another role`);
   }
   for (const [name, { tools }] of Object.entries(roles)) {
     const can = tools.filter(tool => !['search', 'skill'].includes(tool)).join(', ').replace('execute', 'run');
-    assert.ok(choose.includes(`| \`${name}\` | ${can} |`), `README: what ${name} can do`);
+    assert.ok(choose.includes(`| [\`${name}\`](.github/agents/${name}.agent.md) | ${can} |`), `README: what ${name} can do`);
   }
 });
 
 test('the guides name only commands, roles and skills that exist', () => {
-  const names = [...Object.keys(commands), ...Object.keys(roles), 'qa-rules', 'qa-marketplace'];
+  const names = [...Object.keys(commands), ...Object.keys(roles), 'qa-rules'];
   for (const file of [...guides, ...copied]) {
     for (const name of matches(read(file), /(?<![\w./-])\/(qa-[a-z]+)\b(?![-/.])/g)) {
       assert.ok(name in commands, `${file} names the command /${name}`);
@@ -160,6 +164,11 @@ test('every reference to a file of a provider skill leads somewhere', () => {
   assert.ok(count > 60, `Only ${count} references were found. Was the notation changed?`);
 });
 
+test('.github holds only what other repositories can use', () => {
+  // Teams copy the whole folder. A workflow for this repository would then run in theirs.
+  assert.deepEqual(list('.github'), ['agents', 'instructions', 'qa-kit', 'skills']);
+});
+
 test('every link leads somewhere', () => {
   const text = file => read(file).replace(/^```[^]*?^```/gm, '');
   const anchors = file => matches(text(file), /^#+ (.+)$/gm)
@@ -171,7 +180,7 @@ test('every link leads somewhere', () => {
       const target = name ? path.posix.join(path.posix.dirname(file), name) : file;
       assert.ok(exists(target), `${file}: ${link}`);
       if (anchor) assert.ok(anchors(target).includes(anchor), `${file}: ${link}`);
-      // A skill has to work alone, and a copy of the kit has no README, docs or practice application.
+      // A skill has to work alone, and a copy has no README, docs or practice application.
       const [skill] = file.match(/^\.github\/skills\/[^/]+\//) ?? [];
       if (skill) assert.ok(target.startsWith(skill), `${file}: ${link} leaves the skill`);
       else if (file.startsWith('.github/')) assert.match(target, /^\.(github|agents)\//, `${file}: ${link} isn't copied`);
@@ -189,14 +198,6 @@ test('SOURCES shows the version of every provider skill and who uses it', () => 
     assert.deepEqual(matches(row, /`\/(qa-[a-z]+)`/g).sort(), users.sort(), `who uses ${name}`);
     assert.ok(read(skillFile('qa-rules')).includes(`\`${name}\``), `qa-rules doesn't mention ${name}`);
   }
-});
-
-test('the plugin, its marketplace and the changelog have the same version', () => {
-  const plugin = JSON.parse(read('plugin.json'));
-  const [entry] = JSON.parse(read('.github/plugin/marketplace.json')).plugins;
-  assert.deepEqual([entry.name, entry.version, entry.description], [plugin.name, plugin.version, plugin.description]);
-  assert.equal(matches(read('CHANGELOG.md'), /^## (.+)$/gm)[0], plugin.version);
-  for (const folder of [plugin.agents, plugin.rules, ...plugin.skills]) assert.ok(exists(folder), folder);
 });
 
 test('the rules for test files apply to test files only', () => {

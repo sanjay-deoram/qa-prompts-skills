@@ -1,0 +1,9 @@
+M:System.Threading.Thread.Sleep(System.Int32);Wait for the result, not for a fixed time.
+M:System.Threading.Thread.Sleep(System.TimeSpan);Wait for the result, not for a fixed time.
+M:System.Threading.Tasks.Task.Delay(System.Int32);Wait for the result, or move a FakeTimeProvider.
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan);Wait for the result, or move a FakeTimeProvider.
+P:System.DateTime.Now;Use a fixed date or a FakeTimeProvider.
+P:System.DateTime.UtcNow;Use a fixed date or a FakeTimeProvider.
+P:System.DateTime.Today;Use a fixed date or a FakeTimeProvider.
+P:System.DateTimeOffset.Now;Use a fixed date or a FakeTimeProvider.
+P:System.DateTimeOffset.UtcNow;Use a fixed date or a FakeTimeProvider.

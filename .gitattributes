@@ -1,0 +1,2 @@
+# Keep provider skills byte for byte as published, on every platform.
+.agents/providers/** -text -whitespace linguist-vendored

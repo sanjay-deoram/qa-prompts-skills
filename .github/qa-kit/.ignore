@@ -1,0 +1,3 @@
+# Text searches skip this folder, so that the kit's own files don't turn up when people or Copilot search a project.
+# Copilot still finds the skills and can open every file.
+*

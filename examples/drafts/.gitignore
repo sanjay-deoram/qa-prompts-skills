@@ -1,0 +1,13 @@
+bin/
+obj/
+TestResults/
+node_modules/
+dist/
+.angular/
+coverage/
+reports/
+.stryker-tmp/
+StrykerOutput/
+.auth/
+playwright-report/
+test-results/

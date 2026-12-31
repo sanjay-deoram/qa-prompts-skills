@@ -1,0 +1,64 @@
+# Mutation tests: puts small faults into the code and counts how many the tests notice.
+# They are too slow for every pull request. The result is on the summary page of the run.
+# Copy this file to .github/workflows/qa-mutation.yml and survivors.mjs from the skill qa-mutation to
+# .github/qa/. Set up Stryker with /qa-mutation first. Then adjust every line marked CHANGE.
+name: QA mutation
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 6' # CHANGE: this is Saturday, in UTC
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60 # CHANGE
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version # CHANGE: the file that sets your Node.js version
+      - run: dotnet tool restore
+      - name: Put faults into the rules
+        run: dotnet stryker --output StrykerOutput
+        working-directory: tests/Drafts.UnitTests
+      - name: Show what no test noticed
+        shell: bash # Only this setting reports a failure in front of a pipe.
+        run: |
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          node .github/qa/survivors.mjs tests/Drafts.UnitTests/StrykerOutput/reports/mutation-report.json --lowest 80 |
+            tee -a "$GITHUB_STEP_SUMMARY"
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60 # CHANGE
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version # CHANGE: the file that sets your Node.js version
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Put faults into the pages
+        # Without the empty setting, Vitest writes a report about every fault to the summary page.
+        run: GITHUB_ACTIONS= npx stryker run --logLevel error
+      - name: Show what no test noticed
+        shell: bash
+        run: |
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          node ../.github/qa/survivors.mjs reports/mutation/mutation.json --lowest 70 |
+            tee -a "$GITHUB_STEP_SUMMARY"

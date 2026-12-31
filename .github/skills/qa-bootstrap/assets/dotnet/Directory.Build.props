@@ -1,0 +1,21 @@
+<Project>
+  <!-- MSBuild reads only the nearest Directory.Build.props. These lines keep the settings of the folders above. -->
+  <PropertyGroup>
+    <SettingsAbove>$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))</SettingsAbove>
+  </PropertyGroup>
+  <Import Project="$(SettingsAbove)" Condition="'$(SettingsAbove)' != ''" />
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <!-- These mistakes stop the build: a banned call, a forgotten await, and waiting for a task by blocking. -->
+    <WarningsAsErrors>$(WarningsAsErrors);RS0030;CS4014;xUnit1030;xUnit1031</WarningsAsErrors>
+    <!-- Rules for published code that don't fit tests: a comment for every member, no "_" in names, ConfigureAwait, internal classes. -->
+    <NoWarn>$(NoWarn);CS1591;CA1707;CA2007;CA1515</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+  </ItemGroup>
+</Project>

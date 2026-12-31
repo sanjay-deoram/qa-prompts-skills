@@ -1,0 +1,11 @@
+{
+  // People open the kit next to their own project. Without these lines, every search there would also find the examples.
+  // To search here yourself, switch off "Use Exclude Settings and Ignore Files" in the search view.
+  "search.exclude": {
+    "docs": true,
+    "examples": true,
+    "scripts": true,
+    "tests": true,
+    "*.md": true
+  }
+}

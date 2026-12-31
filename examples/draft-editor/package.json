@@ -1,0 +1,14 @@
+{
+  "name": "draft-editor-practice",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "playwright test",
+    "test:unit": "vitest run"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "vitest": "5.1.2"
+  }
+}

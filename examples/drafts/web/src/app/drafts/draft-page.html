@@ -1,0 +1,19 @@
+<h1>{{ id() ? 'Draft' : 'New draft' }}</h1>
+@if (canEdit()) {
+  <form (submit)="$event.preventDefault(); save()">
+    <label for="quantity">Quantity</label>
+    <input id="quantity" type="number" [formControl]="quantity" aria-describedby="quantity-help" />
+    <p id="quantity-help">
+      @if (quantity.touched && quantity.invalid) {
+        <span role="alert">Enter a quantity from 1 to 100</span>
+      }
+    </p>
+    <button [disabled]="quantity.invalid || saving()">Save</button>
+  </form>
+} @else if (draft(); as draft) {
+  <p>Quantity: {{ draft.quantity }}</p>
+}
+<p role="status">{{ message() }}</p>
+@if (error(); as error) {
+  <p role="alert">{{ error }}</p>
+}

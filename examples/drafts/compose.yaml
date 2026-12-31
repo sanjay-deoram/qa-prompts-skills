@@ -1,0 +1,13 @@
+# The database for running the application on your own computer and in the end-to-end tests.
+# The integration tests don't use it. They start their own.
+services:
+  db:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_PASSWORD: only-for-this-computer
+      POSTGRES_DB: drafts
+    ports: ['5433:5432']
+    healthcheck:
+      test: [CMD, pg_isready, --username, postgres, --dbname, drafts]
+      interval: 2s
+      retries: 20

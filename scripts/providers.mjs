@@ -1,4 +1,4 @@
-// Keeps .agents/skills identical to the providers' own repositories.
+// Keeps .agents/providers identical to the providers' own repositories.
 //
 //   node scripts/providers.mjs verify              offline check of every copy against its pin
 //   node scripts/providers.mjs outdated            list skills with a newer version upstream
@@ -17,7 +17,7 @@ import { promisify } from 'node:util';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const lockFile = path.join(root, '.agents/providers.json');
 export const lock = JSON.parse(fs.readFileSync(lockFile, 'utf8'));
-export const skillFolder = name => path.join(root, '.agents/skills', name);
+export const skillFolder = name => path.join(root, '.agents/providers', name);
 
 const gitHash = (type, body) =>
   createHash('sha1').update(`${type} ${body.length}\0`).update(body).digest();

@@ -1,0 +1,9 @@
+{
+  "required": [
+    "DRAFT_E2E_01",
+    "DRAFT_E2E_03",
+    "DRAFT_E2E_04",
+    "SMOKE_01",
+    "SMOKE_02"
+  ]
+}

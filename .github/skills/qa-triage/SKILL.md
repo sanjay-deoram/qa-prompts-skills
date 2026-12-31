@@ -5,15 +5,24 @@ argument-hint: "[failed test, log, report or trace] [what changed]"
 ---
 # Find the cause of a failed test
 
-Load `qa-rules` first.
+Load `qa-rules` first, unless it is already loaded.
 
-## Read for the failure
+## Look at the smallest evidence first
 
-| Failure | Reference |
+Logs, reports and traces are long. Never print one. Go down this list only until you know enough:
+
+1. The message of the first failure. In a log, search for it: `gh run view <run> --log-failed | grep -nE -m 20 "Error|Expected|Received|failed"`
+2. For Playwright: `error-context.md` next to the trace. It has the failed step and the page at that moment.
+3. The test, and the change since the last run that passed
+4. The trace or the whole report, for one step or one request
+
+## Open only when needed
+
+| Failure | Chapter |
 |---|---|
-| A Playwright trace (`trace.zip`) | `playwright-trace` |
+| A Playwright trace (`trace.zip`) | `playwright-trace` → `SKILL.md` |
 | A Playwright test that fails now and then | `playwright-best-practices` → `debugging/flaky-tests.md` |
-| A Playwright test that fails every time | `playwright-cli` → `references/test-generation.md`, section 3 |
+| A Playwright test that fails every time, and `error-context.md` isn't enough | `playwright-cli` → `references/test-generation.md`, section 3 |
 | A test that depends on order, time or other tests, in any language | `test-review` → `references/test-anti-patterns.md` |
 | A .NET run that finds no tests or stops without a clear reason | `dotnet-test-runner` → `references/run-tests.md` |
 

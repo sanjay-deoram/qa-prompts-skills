@@ -1,7 +1,6 @@
-# Smoke tests right after a deployment. The workflow that deploys calls this one.
-# Copy this file to .github/workflows/qa-smoke.yml only after the owner of the environment
-# has agreed. Adjust every line marked CHANGE. The pipeline guide in this skill explains each step,
-# shows how to call it and has an example of check-build.sh.
+# Smoke tests right after a deployment. They answer one question: is it worth testing any further?
+# The workflow that deploys calls this one. SMOKE_01 fails when the expected build isn't there.
+# Copy this file to .github/workflows/qa-smoke.yml and adjust every line marked CHANGE. "After a deployment" in /qa-ci shows the call.
 name: QA smoke
 
 on:
@@ -10,8 +9,10 @@ on:
       build: # The build that was just deployed
         type: string
         required: true
-    secrets:
-      QA_PASSWORD: # CHANGE: the test accounts your tests need
+    secrets: # CHANGE: one password for each test account
+      QA_EDITOR_PASSWORD:
+        required: true
+      QA_READER_PASSWORD:
         required: true
 
 permissions:
@@ -19,38 +20,39 @@ permissions:
 
 jobs:
   smoke:
-    runs-on: self-hosted # CHANGE: a runner that can reach the test environment and nothing else
-    environment: qa # CHANGE: a protected environment, limited to the default branch, that holds the address and accounts
-    timeout-minutes: 10 # CHANGE
+    runs-on: self-hosted # CHANGE: a machine that can reach the test environment and nothing else
+    environment: qa # CHANGE: a GitHub environment that only the default branch may use. It holds BASE_URL.
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: e2e
     env:
       BASE_URL: ${{ vars.BASE_URL }}
-      UI_BUILD: ${{ inputs.build }}
-      API_BUILD: ${{ inputs.build }} # CHANGE: if the API has a build of its own
+      API_BUILD: ${{ inputs.build }}
+      QA_EDITOR_PASSWORD: ${{ secrets.QA_EDITOR_PASSWORD }}
+      QA_READER_PASSWORD: ${{ secrets.QA_READER_PASSWORD }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: package.json # CHANGE: the file that sets your Node.js version
+          node-version-file: .node-version # CHANGE: the file that sets your version of Node.js
       - run: npm ci
+      # The browser needs system packages. An administrator installs them once: npx playwright install-deps chromium
+      # On ubuntu-latest, use this instead: npx playwright install --with-deps chromium
       - run: npx playwright install chromium
-      # Without this step, the tests could pass on the old build.
-      - name: Check the address and the build
-        run: bash .github/qa/check-build.sh
       - name: Run the smoke tests
-        id: tests
         run: npx playwright test --grep @smoke
         env:
-          QA_PASSWORD: ${{ secrets.QA_PASSWORD }} # CHANGE: the test accounts your tests need
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/smoke.json
       - name: Check the required cases
-        run: python3 .github/qa/check_report.py playwright "$RUNNER_TEMP/smoke.json" .github/qa/smoke.json
+        run: python3 ../.github/qa/check_report.py playwright "$RUNNER_TEMP/smoke.json" ../.github/qa/smoke.json
       - name: Keep the report
-        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: smoke-report
-          path: playwright-report/
+          path: e2e/playwright-report/
           if-no-files-found: ignore
           retention-days: 7

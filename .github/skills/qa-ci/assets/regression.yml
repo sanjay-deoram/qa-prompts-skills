@@ -1,13 +1,12 @@
-# Regression run against a test environment that is already deployed. It never deploys anything.
-# Copy this file to .github/workflows/qa-regression.yml only after the owner of the environment
-# has agreed. Adjust every line marked CHANGE. The pipeline guide in this skill explains each step
-# and has an example of check-build.sh.
+# All end-to-end tests against the test environment, every night. This workflow never deploys anything.
+# Copy this file to .github/workflows/qa-regression.yml when the owner of the environment has agreed,
+# and adjust every line marked CHANGE.
 name: QA regression
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 6 * * 1-5' # CHANGE: the agreed time, in UTC
+    - cron: '17 2 * * 1-5' # CHANGE: the agreed time, in UTC
 
 permissions:
   contents: read
@@ -18,41 +17,51 @@ concurrency:
 
 jobs:
   regression:
-    runs-on: self-hosted # CHANGE: a runner that can reach the test environment and nothing else
-    environment: qa # CHANGE: a protected environment, limited to the default branch, that holds the values below
-    timeout-minutes: 60 # CHANGE
+    runs-on: self-hosted # CHANGE: a machine that can reach the test environment and nothing else
+    environment: qa # CHANGE: a GitHub environment that only the default branch may use. It holds BASE_URL and the passwords.
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: e2e
     env:
       BASE_URL: ${{ vars.BASE_URL }}
-      UI_BUILD: ${{ vars.UI_BUILD }}
-      API_BUILD: ${{ vars.API_BUILD }}
+      QA_EDITOR_PASSWORD: ${{ secrets.QA_EDITOR_PASSWORD }} # CHANGE: one password for each test account
+      QA_READER_PASSWORD: ${{ secrets.QA_READER_PASSWORD }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: package.json # CHANGE: the file that sets your Node.js version
+          node-version-file: .node-version # CHANGE: the file that sets your version of Node.js
       - run: npm ci
+      # The browser needs system packages. An administrator installs them once: npx playwright install-deps chromium
+      # On ubuntu-latest, use this instead: npx playwright install --with-deps chromium
       - run: npx playwright install chromium # CHANGE: the browsers you test
-      - name: Check the address and the build
-        run: bash .github/qa/check-build.sh
-      - name: Run the tests
+      - name: Write down which build is tested
+        run: | # CHANGE: the address that shows the build
+          build=$(curl --fail --silent --show-error --max-time 10 "$BASE_URL/api/version" |
+            python3 -c 'import json, sys; print(json.load(sys.stdin)["build"])')
+          echo "API_BUILD=$build" >> "$GITHUB_ENV"
+          echo "Tested build: $build" >> "$GITHUB_STEP_SUMMARY"
+      - name: Run the smoke tests first
+        run: npx playwright test --grep @smoke --reporter=line
+      - name: Run the regression tests
         id: tests
-        run: npx playwright test --grep @regression # CHANGE: the tests that may run there
+        run: npx playwright test --grep @regression
         env:
-          QA_PASSWORD: ${{ secrets.QA_PASSWORD }} # CHANGE: the test accounts your tests need
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/regression.json
-      # If somebody deployed during the run, the result belongs to no build.
-      - name: Check the build again
+      # If somebody deployed in the meantime, the result belongs to no build.
+      - name: Check that the build is still the same
         if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
-        run: bash .github/qa/check-build.sh
+        run: npx playwright test --grep SMOKE_01 --reporter=line
       - name: Check the required cases
-        run: python3 .github/qa/check_report.py playwright "$RUNNER_TEMP/regression.json" .github/qa/regression.json
+        run: python3 ../.github/qa/check_report.py playwright "$RUNNER_TEMP/regression.json" ../.github/qa/regression.json
       - name: Keep the report
-        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: regression-report
-          path: playwright-report/
+          path: e2e/playwright-report/
           if-no-files-found: ignore
           retention-days: 14

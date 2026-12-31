@@ -1,9 +1,9 @@
 """Check that the required test cases ran and passed on the first attempt.
 
-    python3 check_report.py junit|trx|playwright REPORT MANIFEST
+    python3 check_report.py junit|trx|playwright REPORT LIST
 
 The report is a JUnit file from Vitest or Angular, a .NET TRX file or Playwright's JSON report.
-The manifest is a JSON file:
+The list is a JSON file. pipeline.mjs writes it:
 
     {"required": ["DRAFT_API_02", "DRAFT_E2E_01"], "minimum": 20, "maxSkipped": 0}
 
@@ -142,33 +142,33 @@ READERS = {
 }
 
 
-def read_manifest(manifest, kind):
+def read_list(expected, kind):
     allowed = {"required", "minimum", "maxSkipped"} | ({"projects"} if kind == "playwright" else set())
-    need(isinstance(manifest, dict) and not set(manifest) - allowed, "the manifest has an unknown setting")
-    required = manifest.get("required")
-    need(isinstance(required, list) and required, "the manifest lists no required cases")
+    need(isinstance(expected, dict) and not set(expected) - allowed, "the list has an unknown setting")
+    required = expected.get("required")
+    need(isinstance(required, list) and required, "the list has no required cases")
     need(all(isinstance(case, str) and re.fullmatch(CASE_ID, case) for case in required),
-         "a case ID in the manifest isn't valid. Use capital letters and digits, and end with a number")
-    need(len(set(required)) == len(required), "the manifest lists a case twice")
-    minimum, max_skipped = manifest.get("minimum", len(required)), manifest.get("maxSkipped", 0)
+         "a case ID in the list isn't valid. Use capital letters and digits, and end with a number")
+    need(len(set(required)) == len(required), "the list has a case twice")
+    minimum, max_skipped = expected.get("minimum", len(required)), expected.get("maxSkipped", 0)
     need(type(minimum) is int and minimum > 0, "minimum must be a whole number above 0")
     need(type(max_skipped) is int and max_skipped >= 0, "maxSkipped must be a whole number from 0")
-    projects = manifest.get("projects", [None])
+    projects = expected.get("projects", [None])
     need(isinstance(projects, list) and projects and all(re.fullmatch(r"[\w .-]+", p) for p in projects if p is not None),
          "projects must be a list of names")
     return required, minimum, max_skipped, projects
 
 
-def check(kind, data, manifest):
+def check(kind, data, expected):
     """Return the number of passed and skipped tests, or raise Blocked."""
-    required, minimum, max_skipped, projects = read_manifest(manifest, kind)
+    required, minimum, max_skipped, projects = read_list(expected, kind)
     cases = READERS[kind](data)
     count = Counter(case.outcome for case in cases)
     need(not count["failed"], f"{count['failed']} failed")
     need(not count["flaky"], f"{count['flaky']} passed only on a retry")
     need(count["skipped"] <= max_skipped,
-         f"{count['skipped']} skipped or expected to fail, and the manifest allows {max_skipped}")
-    need(count["passed"] >= minimum, f"{count['passed']} passed, and the manifest expects at least {minimum}")
+         f"{count['skipped']} skipped or expected to fail, and the list allows {max_skipped}")
+    need(count["passed"] >= minimum, f"{count['passed']} passed, and the list expects at least {minimum}")
 
     sources, ran_in = defaultdict(set), defaultdict(set)
     for case in cases:
@@ -186,14 +186,14 @@ def check(kind, data, manifest):
 
 def main(arguments):
     if len(arguments) != 3 or arguments[0] not in READERS:
-        print("Usage: python3 check_report.py junit|trx|playwright REPORT MANIFEST", file=sys.stderr)
+        print("Usage: python3 check_report.py junit|trx|playwright REPORT LIST", file=sys.stderr)
         return 2
-    kind, report, manifest = arguments[0], Path(arguments[1]), Path(arguments[2])
+    kind, report, expected = arguments[0], Path(arguments[1]), Path(arguments[2])
     try:
-        need(manifest.is_file(), "the manifest is missing")
+        need(expected.is_file(), "the list is missing")
         need(report.is_file() and report.stat().st_size, "the report is missing or empty")
         need(report.stat().st_size <= MAX_BYTES, "the report is too large")
-        passed, skipped = check(kind, report.read_bytes(), json.loads(manifest.read_text(encoding="utf-8")))
+        passed, skipped = check(kind, report.read_bytes(), json.loads(expected.read_text(encoding="utf-8")))
     except Exception as error:
         # Other errors may quote the report, which can hold private data. Print only their type.
         reason = str(error) if isinstance(error, Blocked) else f"the file can't be read ({type(error).__name__})"

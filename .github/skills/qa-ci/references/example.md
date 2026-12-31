@@ -1,91 +1,77 @@
-# Example: a green check that proves nothing
+# Example: the first pipeline
 
 ```text
-/qa-ci Review our pull request workflow.
-Could it be green without running the Playwright tests? Suggest the smallest fix.
+/qa-ci Our tests only run on our own computers. Run them for every pull request.
+Show me the plan first.
 ```
 
-`.github/workflows/pr.yml`:
+## The plan
 
-```yaml
- 1  name: PR
- 2  on:
- 3    pull_request:
- 4      paths: ['web/**']
- 5  jobs:
- 6    e2e:
- 7      runs-on: ubuntu-latest
- 8      steps:
- 9        - uses: actions/checkout@v7
-10        - uses: actions/setup-node@v7
-11        - run: npm ci
-12        - run: npx playwright install --with-deps chromium
-13        - run: npx playwright test --grep @critical --pass-with-no-tests
-14          continue-on-error: true
+The script found all four kinds of tests:
+
+```text
+Found: tests/Drafts.UnitTests, tests/Drafts.IntegrationTests, web (Angular with Vitest), e2e (Playwright). dotnet test uses Microsoft.Testing.Platform.
+Jobs: api, web, e2e after api and web
+
+Files
+  .github/workflows/qa-pr.yml
+  .github/qa/unit.json
+  .github/qa/integration.json
+  .github/qa/web.json
+  .github/qa/e2e.json
+  .github/qa/lowest-coverage.json
+  .github/qa/check_coverage.py
+  .github/qa/check_report.py
+
+Notes
+  The lowest coverage is 0 for now. After the first run, write the printed numbers into .github/qa/lowest-coverage.json, so that the coverage can't fall.
+  Someone with access has to make every job required: api, web, e2e. GitHub counts a skipped job as passed.
 ```
 
-`playwright.config.ts` has `retries: 2` and nothing about flaky tests.
+## After approval
 
-## Findings
+The same command with `--apply` wrote the files. Each test command then ran once on this computer. The last lines of each job:
 
-Yes. Findings 1 to 4 each make it green by mistake. The most serious comes first.
-
-| | Where | What happens | Smallest fix |
-|---|---|---|---|
-| 1 | Line 14 | The job is green even if every test fails. | Remove `continue-on-error` |
-| 2 | Line 13 | If somebody renames the tag `@critical`, no test runs and the job is green. | Remove `--pass-with-no-tests` |
-| 3 | `playwright.config.ts` | A test that fails twice and then passes counts as a pass. | `failOnFlakyTests: !!process.env.CI` |
-| 4 | Line 13 | If somebody deletes or skips one critical test, the others still pass. | The [report check](../scripts/check_report.py) with the required cases |
-| 5 | Line 4 | A change to the API doesn't start this workflow at all. GitHub advises against path filters on required checks. | Remove `paths` |
-
-Also: the actions use tags instead of commits, there is no time limit, and `permissions` isn't set.
-
-## The fix
-
-```diff
- on:
-   pull_request:
--    paths: ['web/**']
-+permissions:
-+  contents: read
- jobs:
-   e2e:
-     runs-on: ubuntu-latest
-+    timeout-minutes: 20
-     steps:
--      - uses: actions/checkout@v7
--      - uses: actions/setup-node@v7
-+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-+        with:
-+          persist-credentials: false
-+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-       - run: npm ci
-       - run: npx playwright install --with-deps chromium
--      - run: npx playwright test --grep @critical --pass-with-no-tests
--        continue-on-error: true
-+      - run: npx playwright test --grep @critical
-+        env:
-+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/playwright.json
-+      - run: python3 .github/qa/check_report.py playwright "$RUNNER_TEMP/playwright.json" .github/qa/playwright.json
+```text
+api: All required cases passed. 6 passed, 0 skipped.
+     All required cases passed. 11 passed, 0 skipped.
+     api: 72.1% of 129 lines are covered. The lowest allowed is 0%. Raise it to 72.
+web: All required cases passed. 9 passed, 0 skipped.
+     web: 98.9% of 95 lines are covered. The lowest allowed is 0%. Raise it to 98.
+e2e: All required cases passed. 7 passed, 0 skipped.
 ```
 
-`playwright.config.ts` also needs the JSON reporter and `failOnFlakyTests: !!process.env.CI`.
-
-`.github/qa/playwright.json`:
+`.github/qa/lowest-coverage.json` now holds these numbers:
 
 ```json
-{ "required": ["DRAFT_E2E_01", "DRAFT_E2E_03"] }
+{
+  "api": 72,
+  "web": 98
+}
 ```
 
-## Before you make it required
-
-Nobody has tried this workflow yet. Do these on a branch and note the results:
-
-| Try | Expected |
+| Job | What a green job proves |
 |---|---|
-| A wrong expected value in `DRAFT_E2E_01` | The test step fails |
-| `--grep @nothing` | The test step fails with `No tests found` |
-| `test.skip` in `DRAFT_E2E_03` | The report check fails |
-| A test that fails only on its first attempt | The test step fails |
+| `api` | The rules work, and the API saves, refuses and signs people in with a real PostgreSQL |
+| `web` | The Angular application builds, and its pages show what they should |
+| `e2e` | People can use the whole system in Chromium, and the API and the pages understand each other |
 
-**Someone with access has to:** make `e2e` a required check, and add code owners for `.github/workflows/` and `.github/qa/`.
+## Would it notice a mistake?
+
+Each change was made, tried and undone:
+
+| Change | Result |
+|---|---|
+| `InlineData(100, true)` became `InlineData(100, false)` | `Run the unit tests` ended with exit code 2 |
+| `[Theory]` became `[Theory(Skip = "later")]` | `Blocked: 1 skipped or expected to fail, and the list allows 0.` |
+| `DRAFT_RULE_01_` was removed from the name | `Blocked: required cases didn't run: DRAFT_RULE_01.` |
+| The lowest coverage became 80 | `Blocked: api: 72.1% of 129 lines are covered. The lowest allowed is 80%. Test what this change adds.` |
+
+**Not tried yet:** the workflow on GitHub itself. Push the branch and open a draft pull request.
+
+**Someone with access has to:**
+
+- make `api`, `web` and `e2e` required for `main`
+- add code owners for `.github/workflows/` and `.github/qa/`
+
+**Next step,** in a new chat, once a test environment exists: `/qa-ci Run the smoke tests after every deployment to our test environment. Show me the plan first.`

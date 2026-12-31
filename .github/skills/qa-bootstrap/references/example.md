@@ -1,99 +1,77 @@
-# Example: a small Playwright setup
+# Example: the first four kinds of tests
 
 ```text
-/qa-bootstrap This repository has no Playwright tests.
+/qa-bootstrap This repository has no tests. Set up unit, integration, component and browser tests.
 Show me what you want to add, then wait for my approval.
 ```
 
-This is the setup of the practice application in `examples/draft-editor` in this kit's repository. Its browser and API tests run with these files as they are.
+The repository has an ASP.NET Core API on .NET 10 with PostgreSQL and an Angular application. It is `examples/drafts` in this kit's repository, with all tests taken out.
 
-`playwright.config.ts`:
+## The plan
 
-```ts
-import { defineConfig, devices } from '@playwright/test';
-
-const ci = !!process.env.CI;
-const deployed = process.env.BASE_URL; // A test environment. Without it, the tests start the application themselves.
-
-export default defineConfig({
-  testDir: './tests',
-  fullyParallel: true,
-  forbidOnly: ci, // A forgotten test.only fails the run.
-  retries: ci ? 1 : 0, // The retry shows whether a failure is flaky,
-  failOnFlakyTests: ci, // but a test that needs it still fails the run.
-  reporter: ci
-    ? [['list'], ['html', { open: 'never' }], ['json', { outputFile: 'reports/results.json' }]]
-    : 'list',
-  use: {
-    baseURL: deployed || 'http://127.0.0.1:4300',
-    trace: 'retain-on-failure', // Keeps the trace of the attempt that failed, even if the retry passes.
-  },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: deployed ? undefined : {
-    command: 'npm start',
-    url: 'http://127.0.0.1:4300',
-    reuseExistingServer: !ci,
-  },
-});
-```
-
-Change the address and `webServer.command` to match your application. For an Angular application that is usually `http://localhost:4200` and `npm start`.
-
-To run the same tests against a deployed test environment, set `BASE_URL`: `BASE_URL=https://qa.example.com npx playwright test`.
-
-`tests/fixtures.ts` prepares the data and opens the page:
-
-```ts
-import { expect, test as base } from '@playwright/test';
-export { expect };
-
-type Draft = { id: string; quantity: number; version: number };
-
-export const test = base.extend<{ draft: Draft }>({
-  // Every test gets its own draft, so tests can run in parallel. It is removed even if the test fails.
-  draft: async ({ request }, use) => {
-    const response = await request.post('/api/drafts', { data: { quantity: 10 } });
-    await expect(response, 'create a draft').toBeOK();
-    const draft: Draft = await response.json();
-    await use(draft);
-    await request.delete(`/api/drafts/${draft.id}`);
-  },
-
-  page: async ({ page, draft }, use) => {
-    await page.goto(`/drafts/${draft.id}`);
-    await use(page);
-  },
-});
-```
-
-`tests/seed.spec.ts` is the starting point for planning and writing tests. Playwright's own agents use it too:
-
-```ts
-import { expect, test } from './fixtures';
-
-// Planning and test generation start from here. The fixture opens a new draft.
-test('seed', async ({ page }) => {
-  await expect(page.getByRole('heading', { name: 'Edit draft' })).toBeVisible();
-});
-```
-
-`.gitignore`:
+Copilot runs `scaffold.mjs unit integration web e2e` and shows what it printed:
 
 ```text
-node_modules/
-playwright-report/
-reports/
-test-results/
-.playwright-cli/
+Found: application Drafts, API src/Drafts.Api/Drafts.Api.csproj (net10.0), DraftsDb with postgres, Angular in web, 0 test projects
+
+Commands
+  dotnet new install xunit.v3.templates
+  dotnet new xunit3 --output tests/Drafts.UnitTests --framework net10.0 --command-line mtp
+  dotnet add tests/Drafts.UnitTests reference src/Drafts.Domain/Drafts.Domain.csproj
+  dotnet add tests/Drafts.UnitTests package NSubstitute --version 6.2.0
+  ...
+  npm install --prefix e2e
+  npm exec --prefix e2e -- playwright install chromium
+
+Files
+  tests/Directory.Build.props
+  tests/BannedSymbols.txt
+  tests/Drafts.IntegrationTests/Infrastructure/ApiFixture.cs
+  ...
+  e2e/playwright.config.ts
+  e2e/tests/smoke.spec.ts
+
+Notes
+  global.json gets a new setting: Microsoft.Testing.Platform runs all .NET tests of this repository. Everyone needs the SDK of .NET 10 or newer for it.
+  CHANGE: the tests have no value for these settings: Mail:Url, Accounts. If the start needs them, add made-up ones in ApiFixture.cs.
+  Angular runs Vitest: npx ng test --watch=false
+
+Nothing was changed. Run it again with --apply to do this.
 ```
+
+## What Copilot adjusted
+
+After the approval, the same command with `--apply` took 8 seconds, wrote 16 files and listed 8 lines to check. Four of them needed a change for this application:
+
+| File | Change |
+|---|---|
+| `ApiFixture.cs` | `["Mail:Url"] = "http://mail.invalid/"`, because the start needs an address for the mail service |
+| `playwright.config.ts` | The API starts with `--migrate` first, so that its database has tables |
+| `accounts.ts` | The two roles of this application, `editor` and `reader` |
+| `smoke.spec.ts` | The heading that people see after signing in is `New draft` |
+
+## One test of each kind
+
+| Kind | Test | Command | Result |
+|---|---|---|---|
+| Unit | `DRAFT_RULE_01`: only 1 to 100 is allowed | `dotnet test --project tests/Drafts.UnitTests` | 4 passed |
+| Integration | `DRAFT_API_03`: a reader can look but not save | `dotnet test --project tests/Drafts.IntegrationTests` | 3 passed in 4 seconds, with the database |
+| Component | `DRAFT_UI_03`: an invalid quantity shows a message | `npx ng test --watch=false` in `web` | 1 passed |
+| Browser | `SMOKE_01`, `SMOKE_02`: the application answers, and an editor sees the first page | `npx playwright test` in `e2e` | 4 passed, with the two sign-ins |
 
 ## Prove that it works
 
-| Check | Command | Expected |
-|---|---|---|
-| The seed test passes | `npx playwright test tests/seed.spec.ts` | `1 passed` |
-| It can fail | Change the heading in the test to `Wrong`, run it and change it back | `1 failed` |
-| An empty run fails | `npx playwright test --grep NOPE` | `Error: No tests found` |
-| A forgotten `test.only` fails in CI | Add `.only`, run with `CI=1` and remove it | `item focused with '.only' is not allowed` |
+Each fault was put in, seen and taken out again:
 
-In PowerShell, set a variable first: `$env:CI = '1'`.
+| Fault | What failed |
+|---|---|
+| `<= 100` changed to `< 100` | `DRAFT_RULE_01`, only for 100: `Expected: True`, `Actual: False` |
+| The permission rule removed from the save | `DRAFT_API_03`, only for the reader: expected `Forbidden`, was `OK` |
+| Save button no longer disabled for a wrong quantity | `DRAFT_UI_03`: `expected false to be true` |
+| Another heading in the smoke test | `SMOKE_02`: `element(s) not found` |
+| `--filter-method "*NOPE*"` | `Zero tests ran`, exit code 8 |
+| `--grep NOPE` | `Error: No tests found`, exit code 1 |
+
+**Next step,** in a new chat: `/qa-ci Run our unit, integration, component and browser tests for every pull request. Show me the plan first.`
+
+A smaller setup with Playwright alone, for a project without .NET, is in `examples/draft-editor` in this kit's repository.

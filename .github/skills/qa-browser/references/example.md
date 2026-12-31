@@ -1,147 +1,173 @@
-# Example: a refused save must keep the user's work
+# Example: two people, and a journey with the keyboard
 
-These files are in `examples/draft-editor` in this kit's repository, together with the application they test. You need Node.js 22.12 or newer:
-
-```sh
-cd examples/draft-editor
-npm ci
-npx playwright install chromium
-npx playwright test
-```
+Checked with Playwright 1.66. The files are in `examples/drafts/e2e` in this kit's repository.
 
 ```text
-/qa-browser Write the scenario DRAFT_E2E_01 from specs/saving-a-draft.plan.md and run it.
+/qa-browser Two editors open the same draft and both save. The second one must see
+that somebody else changed it and keep what they typed.
+Also test the whole journey with the keyboard alone.
 ```
 
-## 1. The plan
+## The page object
 
-From `specs/saving-a-draft.plan.md`. The expected results come from the requirement.
-
-```markdown
-### 1. Saving a draft
-
-**Seed:** `tests/seed.spec.ts`
-
-#### 1.1. keeps-typed-quantity-when-save-is-refused
-
-**Case ID:** DRAFT_E2E_01
-
-**File:** `tests/saving/keeps-typed-quantity-when-save-is-refused.spec.ts`
-
-**Steps:**
-  1. Someone else saves a quantity of 11
-  2. Type 12 and select Save
-    - expect: the message "Someone else changed this draft" appears
-    - expect: the field still shows 12
-  3. Read the stored draft
-    - expect: it still has the other person's quantity of 11
-```
-
-## 2. The seed test and its fixtures
-
-`tests/fixtures.ts`:
+It knows how to find and use the page. `web/src/app/drafts/draft-page.html` shows every label and role in it, so nobody had to open the page. `pages/draft-page.ts`:
 
 ```ts
-import { expect, test as base } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+
+/** Knows how to find and use the draft page. What must be true is checked in the tests. */
+export class DraftPage {
+  readonly quantity: Locator;
+  readonly save: Locator;
+  readonly status: Locator;
+  readonly alert: Locator;
+
+  constructor(private readonly page: Page) {
+    this.quantity = page.getByRole('spinbutton', { name: 'Quantity' });
+    this.save = page.getByRole('button', { name: 'Save' });
+    this.status = page.getByRole('status');
+    this.alert = page.getByRole('alert');
+  }
+
+  async open(id = 'new') {
+    await this.page.goto(`/drafts/${id}`);
+  }
+
+  async saveQuantity(quantity: number) {
+    await this.quantity.fill(String(quantity));
+    await this.save.click();
+  }
+}
+```
+
+## The fixtures
+
+`fixtures.ts` gives a test its own data, and windows that are already signed in:
+
+```ts
+import { test as base, expect, request, type Page } from '@playwright/test';
+import { signedInAs, type Role } from './accounts.ts';
+
 export { expect };
 
-type Draft = { id: string; quantity: number; version: number };
+export interface Draft {
+  id: string;
+  quantity: number;
+  version: number;
+}
 
-export const test = base.extend<{ draft: Draft }>({
-  // Every test gets its own draft, so tests can run in parallel. It is removed even if the test fails.
-  draft: async ({ request }, use) => {
-    const response = await request.post('/api/drafts', { data: { quantity: 10 } });
-    await expect(response, 'create a draft').toBeOK();
-    const draft: Draft = await response.json();
+interface Fixtures {
+  /** A stored draft with the quantity 10. It belongs to this test alone and is deleted afterwards. */
+  draft: Draft;
+  /** Opens a browser window of its own for someone with this role. */
+  openAs: (role: Role) => Promise<Page>;
+}
+
+export const test = base.extend<Fixtures>({
+  draft: async ({ baseURL }, use) => {
+    const api = await request.newContext({ baseURL, storageState: signedInAs('editor') });
+    const created = await api.post('/api/drafts', { data: { quantity: 10 } });
+    expect(created.status(), 'create the draft for the test').toBe(201);
+    const draft = (await created.json()) as Draft;
+
     await use(draft);
-    await request.delete(`/api/drafts/${draft.id}`);
+
+    const deleted = await api.delete(`/api/drafts/${draft.id}`);
+    expect(deleted.status(), 'delete the draft of the test').toBe(204);
+    await api.dispose();
   },
 
-  page: async ({ page, draft }, use) => {
-    await page.goto(`/drafts/${draft.id}`);
-    await use(page);
+  openAs: async ({ browser }, use) => {
+    const windows: Page[] = [];
+    await use(async role => {
+      const page = await browser.newPage({ storageState: signedInAs(role) });
+      windows.push(page);
+      return page;
+    });
+    for (const page of windows) await page.close();
   },
 });
 ```
 
-`tests/seed.spec.ts`:
+The sign-in itself runs once before all tests, in `tests/sign-in.setup.ts` from `/qa-bootstrap`.
+
+## The tests
+
+`tests/drafts.spec.ts`:
 
 ```ts
-import { expect, test } from './fixtures';
+import { expect, test } from '../fixtures.ts';
+import { DraftPage } from '../pages/draft-page.ts';
 
-// Planning and test generation start from here. The fixture opens a new draft.
-test('seed', async ({ page }) => {
-  await expect(page.getByRole('heading', { name: 'Edit draft' })).toBeVisible();
-});
-```
+test.describe('Drafts', { tag: '@regression' }, () => {
+  test('DRAFT_E2E_01 the second of two people who save learns that the draft has changed', async ({ openAs, draft }) => {
+    const first = new DraftPage(await openAs('editor'));
+    const second = new DraftPage(await openAs('editor'));
+    await first.open(draft.id);
+    await second.open(draft.id);
+    await expect(first.quantity).toHaveValue('10');
+    await expect(second.quantity).toHaveValue('10');
 
-## 3. Walk through the scenario in the live page
+    await first.saveQuantity(11);
+    await expect(first.status).toHaveText('Saved');
+    await second.saveQuantity(12);
 
-Start the seed test in the background and wait for the session name:
+    await expect(second.alert).toContainText('Someone else changed this draft');
+    await expect(second.quantity).toHaveValue('12');
+    await first.open(draft.id);
+    await expect(first.quantity).toHaveValue('11');
+  });
 
-```sh
-PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/seed.spec.ts --debug=cli
-# - Run "playwright-cli attach tw-1117db" to attach to this test
-```
+  test('DRAFT_E2E_03 an editor changes a draft with the keyboard alone and finds it after a reload', async ({ openAs, draft }) => {
+    const page = await openAs('editor');
+    const editor = new DraftPage(page);
+    await editor.open(draft.id);
+    await expect(editor.quantity).toHaveValue('10');
 
-Then use that name in every command. The output is shortened.
+    await page.keyboard.press('Tab');
+    await expect(editor.quantity).toBeFocused();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.type('12');
+    await page.keyboard.press('Tab');
+    await expect(editor.save).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(editor.status).toHaveText('Saved');
 
-```sh
-playwright-cli attach tw-1117db
-playwright-cli -s=tw-1117db pause-at tests/seed.spec.ts:5
-# - Page URL: http://127.0.0.1:4300/drafts/ab4ff881
-playwright-cli -s=tw-1117db snapshot
-#   - spinbutton "Quantity" [required] [ref=e4]: "10"
-#   - button "Save" [ref=e5]
-playwright-cli -s=tw-1117db fill e4 12
-# await page.getByRole('spinbutton', { name: 'Quantity' }).fill('12');
-playwright-cli -s=tw-1117db click e5
-# await page.getByRole('button', { name: 'Save' }).click();
-playwright-cli -s=tw-1117db resume
-```
+    await page.reload();
+    await expect(editor.quantity).toHaveValue('12');
+  });
 
-Each action prints the code for the test. `resume` lets the seed test finish, so its draft is deleted and the application stops.
+  test('DRAFT_E2E_04 a reader sees a draft but cannot change it', async ({ openAs, draft }) => {
+    const page = await openAs('reader');
+    const reader = new DraftPage(page);
+    await reader.open(draft.id);
 
-## 4. The test
-
-`tests/saving/keeps-typed-quantity-when-save-is-refused.spec.ts`:
-
-```ts
-// spec: specs/saving-a-draft.plan.md
-// seed: tests/seed.spec.ts
-import { expect, test } from '../fixtures';
-
-test.describe('Saving a draft', () => {
-  test('DRAFT_E2E_01 keeps typed quantity when save is refused', async ({ page, draft, request }) => {
-    const quantity = page.getByRole('spinbutton', { name: 'Quantity' });
-    await expect(quantity).toHaveValue('10');
-
-    // 1. Someone else saves a quantity of 11
-    const other = await request.put(`/api/drafts/${draft.id}`, { data: { quantity: 11, version: draft.version } });
-    await expect(other).toBeOK();
-
-    // 2. Type 12 and select Save
-    await quantity.fill('12');
-    await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByRole('alert')).toHaveText('Someone else changed this draft');
-    await expect(quantity).toHaveValue('12');
-
-    // 3. Read the stored draft
-    const stored = await request.get(`/api/drafts/${draft.id}`);
-    expect(await stored.json()).toMatchObject({ quantity: 11 });
+    await expect(page.getByText('Quantity: 10')).toBeVisible();
+    await expect(reader.save).toBeHidden();
   });
 });
 ```
 
-The other person saves through the API, because this test is about what the second user sees. The last step reads the stored draft, because a refusal on the screen doesn't prove that the server kept the first change.
+- `DRAFT_E2E_01` checks three things: what the second person reads, what stays in the field, and what is stored. The page and the API can each be right and still not fit together.
+- `DRAFT_E2E_03` uses no mouse. The reload proves that the quantity was really saved.
+- `DRAFT_E2E_04` first waits until the quantity is visible. Without that line, "no Save button" would also be true for an empty page.
 
-## 5. Check that the test works
+## Run
 
-`npx playwright test tests/saving` reports `4 passed`: this test and the other scenarios of the plan. The application has faults that you can switch on. Two of them make this test fail:
+```sh
+npx playwright test --grep "DRAFT_E2E_01|DRAFT_E2E_03"
+```
 
-| Start the tests with | Fault | Message |
-|---|---|---|
-| `BUG=lost-input` | A refused save clears what the user typed | `Expected: "12"`, `Received: "10"` |
-| `BUG=silent-overwrite` | The server refuses the save but stores it anyway | `- "quantity": 11`, `+ "quantity": 12` |
+Expect `4 passed`: the two tests and the two sign-ins. Playwright starts the API and the page by itself. The database has to run: `docker compose up --detach --wait db`.
 
-For example, `BUG=lost-input npx playwright test`. In PowerShell, run `$env:BUG = 'lost-input'` first. Stop any copy of the application that is still running, or the tests will use that one.
+## Check that the tests work
+
+Each of these faults made the named test fail:
+
+| Fault | Failing test and message |
+|---|---|
+| A refused save clears the field | `DRAFT_E2E_01`: `Expected: "12"`, `Received: "1"` |
+| The API ignores the version | `DRAFT_E2E_01`: `Expected substring: "Someone else changed this draft"`, `element(s) not found` |
+| The Save button can't be reached with the Tab key | `DRAFT_E2E_03`: `Expected: focused`, `Received: inactive` |
+| Everybody may edit | `DRAFT_E2E_04`: `Expected: visible`, `element(s) not found` |
+| The API renames a field, and the page doesn't | All three. No unit, integration or component test noticed this one. |

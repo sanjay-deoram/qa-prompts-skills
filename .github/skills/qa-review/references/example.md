@@ -37,4 +37,4 @@ Don't change anything.
 
 ## Was the review right?
 
-Yes. This test was run in the practice application, `examples/draft-editor`. It passed on the correct version, with `BUG=lost-input` and with `BUG=silent-overwrite`. The improved test in the `/qa-browser` example fails with either fault.
+Yes. This test was run in the practice application, `examples/draft-editor`. It passed on the correct version, with `BUG=lost-input` and with `BUG=silent-overwrite`. The improved test, `tests/saving/keeps-typed-quantity-when-save-is-refused.spec.ts`, fails with either fault.

@@ -5,7 +5,12 @@ argument-hint: "[bug or behaviour] [expected result]"
 ---
 # Start from one failing test
 
-Load `qa-rules` and `tdd` first, then the `qa-` skill for the level that you choose, such as `/qa-unit` or `/qa-api`.
+Load `qa-rules` first, unless it is already loaded.
+
+## Read first
+
+- `tdd` → `SKILL.md`
+- The `qa-` skill for the level that you agree on, such as `/qa-unit` or `/qa-api`. Load it after step 1.
 
 ## One cycle
 

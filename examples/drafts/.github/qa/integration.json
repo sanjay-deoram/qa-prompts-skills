@@ -1,0 +1,10 @@
+{
+  "required": [
+    "DRAFT_API_01",
+    "DRAFT_API_02",
+    "DRAFT_API_03",
+    "DRAFT_API_04",
+    "DRAFT_API_05",
+    "DRAFT_MAIL_03"
+  ]
+}

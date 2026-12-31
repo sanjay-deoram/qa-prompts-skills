@@ -1,150 +1,116 @@
-# Example: a limit, an error and a timer
+# Example: a limit, and old code without a requirement
 
-Checked on Vitest 5.1.2 and 4.1.12.
+Checked with xUnit 4.0.4 (the v3 packages) on .NET 10.
 
 ## A limit
 
-The requirement: only whole numbers from 1 to 100 are allowed. The code and its test are in `examples/draft-editor` in this kit's repository.
+The requirement: a quantity must be from 1 to 100. The files are in `examples/drafts` in this kit's repository.
 
 ```text
-/qa-unit Test isValidQuantity. Only whole numbers from 1 to 100 are allowed.
-Run the tests and show me the results.
+/qa-unit Test QuantityPolicy. Only 1 to 100 is allowed. Run the tests and show me the results.
 ```
 
-`quantity.mjs` is the code under test:
+`src/Drafts.Domain/QuantityPolicy.cs` is the code under test:
 
-```js
-const highest = process.env.BUG === 'wrong-limit' ? 99 : 100;
+```csharp
+namespace Drafts.Domain;
 
-/** A quantity is a whole number from 1 to 100. */
-export function isValidQuantity(value) {
-  return Number.isInteger(value) && value >= 1 && value <= highest;
+public static class QuantityPolicy
+{
+    public static bool IsValid(int quantity) => quantity is >= 1 and <= 100;
 }
 ```
 
-The first line belongs to the practice application. It switches on a fault, so that you can see the test fail.
+`tests/Drafts.UnitTests/QuantityPolicyTests.cs`:
 
-`quantity.spec.ts`:
+```csharp
+using Drafts.Domain;
 
-```ts
-import { describe, expect, it } from 'vitest';
-import { isValidQuantity } from './quantity.mjs';
+namespace Drafts.UnitTests;
 
-describe('isValidQuantity', () => {
-  it.each([
-    { value: 0, valid: false },
-    { value: 1, valid: true },
-    { value: 100, valid: true },
-    { value: 101, valid: false },
-    { value: 2.5, valid: false },
-  ])('DRAFT_RULE_01 answers $valid to a quantity of $value', ({ value, valid }) => {
-    expect(isValidQuantity(value)).toBe(valid);
-  });
-});
+public sealed class QuantityPolicyTests
+{
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(100, true)]
+    [InlineData(101, false)]
+    public void DRAFT_RULE_01_AllowsOnly1To100(int quantity, bool allowed) =>
+        Assert.Equal(allowed, QuantityPolicy.IsValid(quantity));
+}
 ```
 
 The name starts with the case ID from the test plan. CI uses it to check that this case ran.
 
-## An error
+`dotnet test --project tests/Drafts.UnitTests --filter-class "*.QuantityPolicyTests"` passed 4 tests. With `< 100` instead of `<= 100`, only the row for 100 failed:
 
-The requirement: quantities can be imported from a file, where they are text. Anything that isn't a whole number from 1 to 100 is refused, and the error shows the text.
+```text
+Drafts.UnitTests.QuantityPolicyTests.DRAFT_RULE_01_AllowsOnly1To100(quantity: 100, allowed: True)
+Assert.Equal() Failure: Values differ
+Expected: True
+Actual:   False
+```
 
-`read-quantity.ts`:
+This test proves the rule. It doesn't prove that the API uses the rule. That needs `/qa-api`.
 
-```ts
-import { isValidQuantity } from './quantity.mjs';
+## Old code without a requirement
 
-export function readQuantity(text: string) {
-  const quantity = /^\d+$/.test(text.trim()) ? Number(text) : NaN;
-  if (!isValidQuantity(quantity)) throw new RangeError(`Not a quantity from 1 to 100: "${text}"`);
-  return quantity;
+```text
+/qa-unit We have to add a new country to ShippingCosts.For. It has no tests, and nobody knows the rules.
+Record what it does today before we change it.
+```
+
+The code under test:
+
+```csharp
+namespace Shop.Domain;
+
+public static class ShippingCosts
+{
+    public static decimal For(decimal total, int items, string country)
+    {
+        if (items == 0) return 0m;
+        var costs = 4.90m;
+        if (country != "DE") costs += 5m;
+        if (items > 10) costs += (items - 10) * 0.25m;
+        if (total > 100m && country == "DE") costs = 0m;
+        return costs;
+    }
 }
 ```
 
-`read-quantity.spec.ts`:
+The record has one row for each side of each condition:
 
-```ts
-import { describe, expect, it } from 'vitest';
-import { readQuantity } from './read-quantity';
+```csharp
+using Shop.Domain;
 
-describe('readQuantity', () => {
-  it.each([
-    { text: '1', quantity: 1 },
-    { text: ' 100 ', quantity: 100 },
-  ])('reads "$text" as $quantity', ({ text, quantity }) => {
-    expect(readQuantity(text)).toBe(quantity);
-  });
+namespace Shop.UnitTests;
 
-  it.each(['', ' ', '0', '101', '2.5', '12 pieces', '1e2'])('refuses "%s" and shows it in the error', text => {
-    expect(() => readQuantity(text)).toThrow(`Not a quantity from 1 to 100: "${text}"`);
-  });
-});
-```
-
-`1e2` looks odd, but it is worth a row. JavaScript reads it as 100, so code that only calls `Number(text)` would accept it.
-
-## A timer
-
-The requirement: search once, 300 ms after the user stops typing.
-
-`search.ts`:
-
-```ts
-export function createSearch(search: (query: string) => void) {
-  let pending: ReturnType<typeof setTimeout> | undefined;
-  return (query: string) => {
-    clearTimeout(pending);
-    pending = setTimeout(() => search(query), 300);
-  };
+/// <summary>Records what the code does today, so that a change can't alter it by accident. Nobody has confirmed these results.</summary>
+[Trait("Record", "today")]
+public sealed class ShippingCostsTests
+{
+    [Theory]
+    [InlineData(50, 0, "DE", 0)]
+    [InlineData(50, 1, "DE", 4.90)]
+    [InlineData(50, 10, "DE", 4.90)]
+    [InlineData(50, 11, "DE", 5.15)]
+    [InlineData(100, 1, "DE", 4.90)]
+    [InlineData(100.01, 1, "DE", 0)]
+    [InlineData(100.01, 1, "AT", 9.90)]
+    [InlineData(50, 1, "de", 9.90)]
+    public void SHIPPING_TODAY_01(decimal total, int items, string country, decimal costs) =>
+        Assert.Equal(costs, ShippingCosts.For(total, items, country));
 }
 ```
 
-`search.spec.ts`:
+8 tests passed. `/qa-mutation` put 16 faults into the method. The record caught 15. The last one, `items >= 10`, changes nothing, because the first ten pieces cost nothing extra either way.
 
-```ts
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSearch } from './search';
+**Questions that the record raised:**
 
-describe('createSearch', () => {
-  beforeEach(() => void vi.useFakeTimers());
-  afterEach(() => void vi.useRealTimers());
+| Today | Question | Who can answer |
+|---|---|---|
+| `"de"` costs 9.90, `"DE"` costs 4.90 | Can a small-letter code reach this method? Then customers in Germany pay too much. | Developer |
+| Exactly 100.00 still pays for shipping | Does the shop promise "free from 100" or "free over 100"? | Product owner |
 
-  it('searches once, 300 ms after the last key press', () => {
-    const search = vi.fn<(query: string) => void>();
-    const type = createSearch(search);
-
-    type('a');
-    vi.advanceTimersByTime(200);
-    type('ab');
-    vi.advanceTimersByTime(299);
-    expect(search).not.toHaveBeenCalled();
-
-    vi.advanceTimersByTime(1);
-    expect(search).toHaveBeenCalledExactlyOnceWith('ab');
-  });
-});
-```
-
-The test stops 1 ms before the deadline and checks that nothing has happened yet. A test that only jumps to the end would also pass if the search started too early.
-
-## Run
-
-```sh
-npx vitest run --reporter=verbose
-```
-
-Expect 15 passed tests: 5 for the limit, 9 for the error and 1 for the timer. In an Angular CLI project use `npx ng test --watch=false --include="**/search.spec.ts"`.
-
-## Check that the tests work
-
-Each of these faults made the named test fail:
-
-| Fault | Failing test |
-|---|---|
-| `BUG=wrong-limit`, which refuses 100 | `DRAFT_RULE_01 answers true to a quantity of 100` and `reads " 100 " as 100` |
-| `Number.isInteger` removed | `DRAFT_RULE_01 answers false to a quantity of 2.5` |
-| Only `Number(text)`, without looking at the digits | `refuses "1e2" and shows it in the error` |
-| The error doesn't show the text | All seven tests that start with `refuses` |
-| `clearTimeout` removed | `searches once, 300 ms after the last key press` |
-
-These tests prove the rule. They don't prove that the page or the API uses it. Test that with `/qa-api` or `/qa-browser`.
+The developer can now add the new country. A test that turns red shows that something else has changed too.

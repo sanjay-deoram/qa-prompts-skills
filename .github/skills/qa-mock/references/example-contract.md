@@ -13,19 +13,25 @@ and what our mocks return. Don't change anything.
 - 409 with `version_conflict` if someone else saved first,
 - 400 with `invalid_quantity` if the quantity isn't allowed.
 
-**Server,** `Program.cs`:
+**Server,** `DraftEndpoints.cs`:
 
 ```csharp
-app.MapPut("/api/drafts/{id}", async (string id, SaveDraft save, DraftDb db) =>
-{
-    if (!QuantityPolicy.IsValid(save.Quantity)) return Results.BadRequest(new { code = "invalid_quantity" });
-    // Stores the quantity if the version still matches.
-    return changed == 1
-        ? Results.Ok(await db.Drafts.FindAsync(id))
-        : Results.Conflict(new { code = "version_conflict" });
-});
+        drafts.MapPut("/{id:guid}", async (Guid id, SaveDraft save, DraftsDb db, TimeProvider clock, CancellationToken stop) =>
+        {
+            if (!QuantityPolicy.IsValid(save.Quantity)) return InvalidQuantity();
 
-public record SaveDraft(int Quantity, int Version);
+            // One statement checks the version and stores the change, so two saves can't both succeed.
+            var changed = await db.Drafts
+                .Where(draft => draft.Id == id && draft.Version == save.Version)
+                .ExecuteUpdateAsync(update => update
+                    .SetProperty(draft => draft.Quantity, save.Quantity)
+                    .SetProperty(draft => draft.Version, draft => draft.Version + 1)
+                    .SetProperty(draft => draft.SavedAt, clock.GetUtcNow()), stop);
+
+            var stored = await db.Drafts.AsNoTracking().SingleOrDefaultAsync(draft => draft.Id == id, stop);
+            if (stored is null) return Results.NotFound();
+            return changed == 1 ? Results.Ok(View(stored)) : Results.Conflict(new { code = "version_conflict" });
+        }).RequireAuthorization("edit drafts");
 ```
 
 **Client,** `draft-editor.ts`:
@@ -67,8 +73,8 @@ http.put('/api/drafts/:id', async ({ request }) => {
 
 ## Was the comparison right?
 
-Yes. The API from the C# example of `/qa-api` gave these answers. It answers `null` with a body only in the `Development` environment. In the [Angular example](example-angular.md), `DRAFT_UI_02` fails if the client ignores the new version:
+Yes. The API in `examples/drafts` in this kit's repository gave these answers. It answers `null` with a body only in the `Development` environment. In the [Angular example](example.md), `DRAFT_UI_02` fails if the client ignores the new version:
 
 ```text
-expected { quantity: 12, version: 7 } to strictly equal { quantity: 12, version: 8 }
+expected { quantity: 12, version: 7 } to deeply equal { quantity: 12, version: 8 }
 ```

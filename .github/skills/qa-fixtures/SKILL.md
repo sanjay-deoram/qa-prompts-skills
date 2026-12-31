@@ -5,7 +5,7 @@ argument-hint: "[data or journey] [how tests run in parallel]"
 ---
 # Design test data and clean-up
 
-Load `qa-rules` first. This skill designs the data. When the user agrees, build the fixtures with the skill for that kind of test, such as `/qa-browser` or `/qa-api`.
+Load `qa-rules` first, unless it is already loaded. This skill designs the data. When the user agrees, build the fixtures with the skill for that kind of test, such as `/qa-browser` or `/qa-api`.
 
 ## Steps
 
@@ -18,13 +18,13 @@ Load `qa-rules` first. This skill designs the data. When the user agrees, build 
    - Set up clean-up as soon as something is created, and delete only what the test can prove it created.
    - Give data an expiry time and a separate clean-up job, because a crashed run cleans up nothing.
    - Mock what you don't own or can't control. Keep the application under test real.
-4. **Follow the provider's pattern:**
+4. **Follow the pattern for the tool.** Open only the chapters in its row:
 
    | Tests with | Follow | Watch for |
    |---|---|---|
    | Vitest | `vitest` → `references/features-context.md` and `references/features-mocking.md` | Fake timers, stubbed globals and `vi.mock` each need their own reset. |
-   | Playwright | `playwright-best-practices` → `core/fixtures-hooks.md`, `core/test-data.md` and `advanced/authentication.md` | A restarted worker keeps its `parallelIndex`, so data named after it can clash with a failed attempt. |
-   | xUnit | `csharp-xunit`, and [xUnit's shared context guide](https://xunit.net/docs/shared-context) | `IAsyncLifetime` returns `Task` in v2 and `ValueTask` in v3. |
+   | Playwright | `playwright-best-practices` → `core/fixtures-hooks.md`. For accounts, search `advanced/authentication.md`. It is long. | A restarted worker keeps its `parallelIndex`, so data named after it can clash with a failed attempt. |
+   | xUnit | `csharp-xunit`, and [xUnit's shared context guide](https://xunit.net/docs/shared-context) | `IAsyncLifetime` returns `Task` in v2 and `ValueTask` in v3. One `AssemblyFixture` starts the API once. Each test then adds its own rows, as in the example of `/qa-api`. |
    | Containers | [Testcontainers' best practices](https://dotnet.testcontainers.org/api/best_practices/) | An open port doesn't mean that the service is ready. |
 
 5. **Test the design on paper** with two runs at once, a crash halfway through and a clean-up that is refused.

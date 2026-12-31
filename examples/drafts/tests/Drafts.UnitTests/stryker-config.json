@@ -1,0 +1,8 @@
+{
+  "stryker-config": {
+    "project": "Drafts.Domain.csproj",
+    "test-runner": "mtp",
+    "reporters": ["json"],
+    "verbosity": "error"
+  }
+}

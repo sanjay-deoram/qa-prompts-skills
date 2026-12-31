@@ -1,73 +1,123 @@
-# Example: the service is down or the connection is lost
+# Example: a refused save, a server that is down, and a double click in Angular
 
-This test is in `examples/draft-editor` in this kit's repository, together with the application.
+Checked on Angular 22.3 with Vitest 5.1. The files are in `examples/drafts/web` in this kit's repository.
 
-The requirement: if a save fails for any reason, the user sees that nothing was saved and keeps what they typed.
+The requirements: if a save fails, the user sees that nothing was saved and keeps what they typed. If somebody else changed the draft, the message says so. A double click saves once.
 
 ```text
-/qa-mock Test what the draft page does when the service is down or the connection is lost.
-The user must see that nothing was saved and keep what they typed.
+/qa-mock Test web/src/app/drafts/draft-page.ts. After a 409 and after a 503 the typed quantity stays
+and a message says that nothing was saved. A double click saves once.
 ```
 
-## The test
-
-`tests/saving/says-when-draft-was-not-saved.spec.ts`:
+The method that saves, from `src/app/drafts/draft-page.ts`:
 
 ```ts
-// spec: specs/saving-a-draft.plan.md
-// seed: tests/seed.spec.ts
-import type { Route } from '@playwright/test';
-import { expect, test } from '../fixtures';
-
-const failures = [
-  { reason: 'the service is down', fail: (route: Route) => route.fulfill({ status: 503 }) },
-  { reason: 'the connection is lost', fail: (route: Route) => route.abort() },
-];
-
-test.describe('Saving a draft', () => {
-  for (const { reason, fail } of failures) {
-    test(`DRAFT_E2E_02 says when draft was not saved because ${reason}`, async ({ page }) => {
-      const quantity = page.getByRole('spinbutton', { name: 'Quantity' });
-      await expect(quantity).toHaveValue('10');
-
-      // 1. The service is down, or the connection is lost
-      await page.route('**/api/drafts/*', fail);
-
-      // 2. Type 12 and select Save
-      await quantity.fill('12');
-      await page.getByRole('button', { name: 'Save' }).click();
-      await expect(page.getByRole('alert')).toHaveText('Not saved. Try again.');
-      await expect(quantity).toHaveValue('12');
-    });
+  protected async save(): Promise<void> {
+    if (this.quantity.invalid || this.saving()) return;
+    this.saving.set(true);
+    this.message.set('');
+    this.error.set('');
+    try {
+      const draft = this.draft();
+      if (draft) {
+        this.show(await this.client.save(draft, this.quantity.value));
+        this.message.set('Saved');
+      } else {
+        const created = await this.client.create(this.quantity.value);
+        await this.router.navigate(['/drafts', created.id]);
+      }
+    } catch (error) {
+      // What the user typed stays in the form in both cases.
+      this.error.set(
+        error instanceof HttpErrorResponse && error.status === 409
+          ? 'Not saved. Someone else changed this draft. Reload the page to see the change.'
+          : 'Not saved. Check your connection and try again.',
+      );
+    } finally {
+      this.saving.set(false);
+    }
   }
-});
 ```
 
-- The page is opened with the real API. Only the save is replaced, right before it is sent.
-- The two failures look the same to a user but not to the code. A 503 is an answer. After `route.abort()` there is no answer at all, and `fetch` throws an error.
-- The test checks the message and the field. A message alone would hide that the page has thrown away what the user typed.
+## The tests
 
-`page` comes from `tests/fixtures.ts` and opens a new draft with a quantity of 10. The `/qa-browser` example shows the file.
+They are in `src/app/drafts/draft-page.spec.ts`. `openDraft('editor')` opens the real page through its route and answers the first request with a draft that has the quantity 10 and the version 7. The example of `/qa-component` shows it, together with the helper `openPage`.
+
+```ts
+  it.each([
+    {
+      reason: 'someone else changed the draft',
+      answer: { status: 409, statusText: 'Conflict' },
+      message: 'Not saved. Someone else changed this draft. Reload the page to see the change.',
+    },
+    {
+      reason: 'the service is down',
+      answer: { status: 503, statusText: 'Service Unavailable' },
+      message: 'Not saved. Check your connection and try again.',
+    },
+  ])('DRAFT_UI_01 keeps what the user typed when $reason', async ({ answer, message }) => {
+    const page = await openDraft('editor');
+    await page.type('Quantity', '12');
+
+    await page.click('Save');
+    page.server.expectOne(save).flush(null, answer);
+    await page.settle();
+    expect(page.alerts()).toEqual([message]);
+    expect(page.status()).toBe('');
+    expect(page.field('Quantity')?.value).toBe('12');
+
+    await page.click('Save');
+    expect(page.alerts()).toEqual([]);
+    page.server.expectOne(save).flush({ id: 'd1', quantity: 12, version: 8 });
+    await page.settle();
+    expect(page.status()).toBe('Saved');
+  });
+
+  it('DRAFT_UI_02 sends one save for a double click and uses the new version for the next one', async () => {
+    const page = await openDraft('editor');
+    expect(page.status()).toBe('');
+    await page.type('Quantity', '11');
+
+    await page.click('Save');
+    expect(page.button('Save')?.disabled).toBe(true);
+    await page.click('Save');
+    const first = page.server.expectOne(save);
+    expect(first.request.body).toEqual({ quantity: 11, version: 7 });
+    expect(page.status()).toBe('');
+
+    first.flush({ id: 'd1', quantity: 11, version: 8 });
+    await page.settle();
+    expect(page.status()).toBe('Saved');
+
+    await page.type('Quantity', '12');
+    await page.click('Save');
+    const second = page.server.expectOne(save);
+    expect(second.request.body).toEqual({ quantity: 12, version: 8 });
+    second.flush({ id: 'd1', quantity: 12, version: 9 });
+  });
+```
+
+- Only the server is replaced. The page, its form, its guard and its service are real.
+- The first test ends with a save that works. Without it, a page that always shows an error would pass.
+- The second test leaves the first request open and clicks again. `openPage` checks at the end of every test that no request is left, so a second save would be reported.
+- The second save must send the version from the first answer. Otherwise people are told that somebody else changed the draft, although it was they themselves.
 
 ## Run
 
 ```sh
-npx playwright test says-when-draft-was-not-saved
+npx ng test --watch=false --include="**/draft-page.spec.ts"
 ```
 
-Expect `2 passed`.
+## Check that the tests work
 
-## Check that the test works
+Each of these faults made the named test fail:
 
-The application has faults that you can switch on. These two make the test fail:
+| Fault | Failing test and message |
+|---|---|
+| A failed save resets the field | `DRAFT_UI_01`, both cases: `expected '1' to be '12'` |
+| Every failed save is reported as somebody else's change | `DRAFT_UI_01`, only when the service is down |
+| The old error stays on the page during the next try | `DRAFT_UI_01`, both cases: `expected [ Array(1) ] to deeply equal []` |
+| The button stays enabled during a save | `DRAFT_UI_02`: `expected false to be true` |
+| The new version is ignored after a save | `DRAFT_UI_02`: `expected { quantity: 12, version: 7 } to deeply equal { quantity: 12, version: 8 }` |
 
-| Start the tests with | Fault | Failing test and message |
-|---|---|---|
-| `BUG=silent-failure` | When the connection is lost, the page says nothing | Only `the connection is lost`: `Expected: "Not saved. Try again."`, `element(s) not found` |
-| `BUG=lost-input` | After a failed save, the field shows the old quantity | Both: `Expected: "12"`, `Received: "10"` |
-
-The first fault is common. The code looks at `response.ok` but doesn't expect that there is no response.
-
-**The case where everything works** is `DRAFT_E2E_03`, which saves through the real API.
-
-**Not shown:** whether the real API answers 503 when it is down. The mock says so because the test told it to.
+The mock answers 409 because the test tells it to. `/qa-api` has to prove that the server refuses the save and stores nothing.

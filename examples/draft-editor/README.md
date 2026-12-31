@@ -1,6 +1,8 @@
 # Practice application
 
-A small page and API for editing the quantity of a draft, with unit, API, end-to-end, smoke and load tests. Use it to try the agent and the skills without touching a real project. It runs only on your computer and keeps made-up data in memory.
+A small page and API for editing the quantity of a draft, with unit, API, end-to-end, smoke and load tests. Use it to try the agent and the skills without touching a real project. It runs only on your computer and keeps made-up data in memory. It needs nothing but Node.js.
+
+If you work with C# and Angular, you can practise with the [reference application](../drafts/README.md#practise-with-it) too. It needs the .NET SDK and Docker.
 
 ## Start
 
@@ -44,7 +46,9 @@ If you started the application yourself, stop it first. Otherwise the tests use 
 
 ## Exercises
 
-Open this kit's repository in VS Code, not only this folder, and choose the agent `qa-automation-engineer`. Run the shell commands in `examples/draft-editor`. Each exercise has an answer that you can check. If it tells you to delete a test, `git restore .` in this folder brings the original back.
+In VS Code, open this folder, `examples/draft-editor`, as your project. Then choose **File > Add Folder to Workspace…** and select the whole kit, `qa-prompts-skills`. In Copilot CLI, start `copilot` in this folder. Choose the agent `qa-automation-engineer`.
+
+Each exercise is one chat and has an answer that you can check. If it tells you to delete a test, `git restore .` in this folder brings the original back.
 
 ### 1. Find a bug by exploring
 
@@ -70,8 +74,8 @@ Expect a bug report: after the refused save, the second person's quantity is gon
 Delete `quantity.spec.ts` and paste:
 
 ```text
-/qa-unit In examples/draft-editor, test isValidQuantity. Only whole numbers from 1 to 100
-are allowed. Run the tests and show me the results.
+/qa-unit Test isValidQuantity. Only whole numbers from 1 to 100 are allowed.
+Run the tests and show me the results.
 ```
 
 Expect both sides of each limit, a number that isn't whole, and tests that pass. With `BUG=wrong-limit`, the test for 100 must fail.
@@ -81,7 +85,7 @@ Expect both sides of each limit, a number that isn't whole, and tests that pass.
 Delete `tests/api/saving-a-draft.spec.ts` and paste:
 
 ```text
-/qa-api In examples/draft-editor, test saving a draft through the API. Only 1 to 100 is allowed.
+/qa-api Test saving a draft through the API. Only 1 to 100 is allowed.
 A save based on an old version must return 409 and must not change the stored draft.
 ```
 
@@ -92,8 +96,7 @@ Expect new tests that pass. Run them with `BUG=wrong-limit` and with `BUG=silent
 Delete `tests/saving/keeps-typed-quantity-when-save-is-refused.spec.ts` and paste:
 
 ```text
-/qa-browser In examples/draft-editor, write the scenario DRAFT_E2E_01
-from specs/saving-a-draft.plan.md and run it.
+/qa-browser Write the scenario DRAFT_E2E_01 from specs/saving-a-draft.plan.md and run it.
 ```
 
 Expect a new test that passes. Run it with `BUG=lost-input` and with `BUG=silent-overwrite`. It must fail both times.
@@ -103,8 +106,7 @@ Expect a new test that passes. Run it with `BUG=lost-input` and with `BUG=silent
 Delete `tests/saving/says-when-draft-was-not-saved.spec.ts` and paste:
 
 ```text
-/qa-mock In examples/draft-editor, test what the page does when the service is down
-or the connection is lost. The user must see that nothing was saved and keep what they typed.
+/qa-mock Test what the page does when the service is down or the connection is lost. The user must see that nothing was saved and keep what they typed.
 ```
 
 Expect tests for both errors that pass. With `BUG=lost-input` both must fail. With `BUG=silent-failure` only the one for the lost connection fails.
@@ -120,8 +122,7 @@ BUG=flaky npx playwright test --repeat-each=5
 Paste:
 
 ```text
-/qa-triage The tests in examples/draft-editor fail now and then when I run them with BUG=flaky.
-Find out why. Don't change the application.
+/qa-triage The tests fail now and then when I run them with BUG=flaky. Find out why. Don't change the application.
 ```
 
 Expect the cause to be the application's 503 answers, and no added retry or wait.
@@ -131,8 +132,7 @@ Expect the cause to be the application's 503 answers, and no added retry or wait
 You need [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/). Start the application with `BUG=slow-under-load npm start` and paste:
 
 ```text
-/qa-load In examples/draft-editor, run the load test for saving a draft
-against http://127.0.0.1:4300. Is the goal met?
+/qa-load Run the load test for saving a draft against http://127.0.0.1:4300. Is the goal met?
 ```
 
 Expect a clear no: 95% of the saves should take less than 300 ms, and they take about a second. With one user, the same application looks fine. Stop the application when you are done.

@@ -2,7 +2,52 @@
 
 Newest first. You get these changes with `git pull`. If your repository has a copy of the kit, copy the folders again and delete the files listed under "Removed".
 
-## 2026-12-30
+## 2026-12-30: for applications without tests, and for 1,900 credits a month
+
+**New**
+
+- `/qa-strategy` plans the testing of a whole application: risks, kinds of tests, folders, rules, and a backlog in which every task has its prompt. With it comes a [test architecture](.github/skills/qa-strategy/references/architecture.md) for C#, Angular and Playwright.
+- `/qa-mutation` shows which faults your tests wouldn't notice, with Stryker for C# and TypeScript.
+- [From no tests to a safety net in eight weeks](.github/qa-kit/ROADMAP.md): a plan for one person, with prompts and a credit budget
+- [Make your credits last](.github/qa-kit/CREDITS.md): what a chat costs, which model to choose, and what you can do for free
+- Scripts for work that needs no language model. You can also run them yourself, without credits:
+  - `/qa-audit` lists applications, tests, pipelines and risky files.
+  - `/qa-bootstrap` sets up test projects for C# (xUnit v3, a real PostgreSQL or SQL Server in a container), Angular and Playwright. It works with .NET 8 to 11, Entity Framework Core, Dapper and plain SQL, and puts the tests next to your solution, also in a repository with `backend` and `frontend` or with several services. In the tests of the API, a test sign-in replaces cookies, tokens and Windows accounts. Made-up values replace the addresses in `appsettings.json`, and the tests refuse to use a real database.
+  - `/qa-ci` writes the pipeline for pull requests, for GitHub Actions or Azure Pipelines, with the commands of your repository. It knows package feeds and machines of your own.
+  - `/qa-mutation` shortens Stryker's report to the faults that matter.
+- A [reference application](examples/drafts/README.md) in C#, Angular and Playwright with tests of every kind. The examples in the skills are parts of it, and every one was run.
+- Sanity checks after a small fix, in `/qa-smoke`. System and acceptance tests, in `/qa-browser` and `/qa-plan`.
+- Tests that record what old code does before somebody changes it, in `/qa-unit`
+- `/qa-ci` checks that the coverage doesn't fall, and explains how to mark a bug that has to wait for its fix.
+- Two more provider skills: `testcontainers-dotnet` from Testcontainers and `run-stryker` from the Stryker team
+
+**Changed**
+
+- Copilot reads a third to a half less for the same work. Three tasks in Copilot CLI, with a stand-in for the language model and the prices of Claude Sonnet 5.6:
+
+  | Task | Tokens in the chat at the end | Credits for everything that was read |
+  |---|---|---|
+  | A unit test in C# | 36,000, now 18,000 | 11.2, now 5.5 |
+  | An API test in C# | 31,500, now 21,300 | 9.8, now 6.5 |
+  | A browser test | 39,700, now 17,900 | 12.4, now 5.5 |
+
+  The model's own answers come on top.
+
+- The copies of the provider skills are now in `.agents/providers`. Copilot no longer lists them as skills of their own, which cost credits with every step. The `/qa-` skills name the chapters that they need.
+- C# comes first in the examples of `/qa-unit` and `/qa-api`, and Angular in those of `/qa-mock`. The examples of the practice application are still there, under names such as `example-typescript.md`.
+- `/qa-browser` writes a test from the code of the page first. It opens the live page only if that isn't enough.
+- The kit's folders contain `.ignore` files, so that text searches in your project don't find the kit.
+- The smoke and regression templates need no script of your own any more. `SMOKE_01` checks the build.
+
+**Removed**
+
+- In `.agents`: the folder `skills`. Delete it, or Copilot keeps listing the old copies.
+- In `.github/skills/qa-api/references` and `.github/skills/qa-unit/references`: `example-csharp.md`
+- In `.github/skills/qa-ci`: `assets/pr.yml`, which a script replaces, and `references/pipeline-guide.md`
+- In `.github/skills/qa-mock/references`: `example-angular.md`
+- In `.github/skills/qa-plan/assets`: `test-matrix.md`
+
+## 2026-12-30: one agent and 17 skills
 
 **New**
 

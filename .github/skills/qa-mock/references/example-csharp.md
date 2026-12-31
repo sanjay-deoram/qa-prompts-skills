@@ -1,38 +1,35 @@
 # Example: an email service and a clock in C#
 
-Checked with NSubstitute 6.2 and Moq 4.21: with xUnit 4.0.4 (the v3 package) on .NET 10 and .NET 11, and with xUnit 2.9.3 on VSTest.
+Checked with NSubstitute 6.2 and xUnit 4.0.4 (the v3 packages) on .NET 10. The files are in `examples/drafts` in this kit's repository.
 
 The requirement: the owner of a draft gets one reminder when it hasn't been saved for seven days. If the mail server fails, the next run tries again.
 
 ```text
-/qa-mock Test DraftReminder in our C# project. The owner gets one email after seven days.
+/qa-mock Test DraftReminder. The owner gets one email after seven days.
 If the mail server fails, the next run tries again.
 ```
 
-`DraftReminder.cs` is the code under test:
+`src/Drafts.Domain/DraftReminder.cs` is the code under test:
 
 ```csharp
+namespace Drafts.Domain;
+
 public interface IMailer
 {
-    Task SendAsync(string to, string subject);
+    Task SendAsync(string to, string subject, CancellationToken stop = default);
 }
 
-public sealed class Draft
-{
-    public required string OwnerEmail { get; init; }
-    public required DateTimeOffset SavedAt { get; init; }
-    public DateTimeOffset? RemindedAt { get; set; }
-}
-
-/// <summary>A nightly job calls this for every draft.</summary>
+/// <summary>Reminds the owner once when a draft hasn't been saved for seven days.</summary>
 public sealed class DraftReminder(IMailer mailer, TimeProvider clock)
 {
-    public async Task RemindAsync(Draft draft)
+    public static readonly TimeSpan Delay = TimeSpan.FromDays(7);
+
+    public async Task RemindAsync(Draft draft, CancellationToken stop = default)
     {
         var now = clock.GetUtcNow();
-        if (draft.RemindedAt is not null || now - draft.SavedAt < TimeSpan.FromDays(7)) return;
+        if (draft.RemindedAt is not null || now - draft.SavedAt < Delay) return;
 
-        await mailer.SendAsync(draft.OwnerEmail, "Your draft is waiting");
+        await mailer.SendAsync(draft.OwnerEmail, "Your draft is waiting", stop);
         draft.RemindedAt = now;
     }
 }
@@ -42,12 +39,14 @@ Both things from outside, the mail service and the clock, are passed in. So the 
 
 ## The tests
 
-`DraftReminderTests.cs`:
+`tests/Drafts.UnitTests/DraftReminderTests.cs`:
 
 ```csharp
+using Drafts.Domain;
 using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
-using Xunit;
+
+namespace Drafts.UnitTests;
 
 public sealed class DraftReminderTests
 {
@@ -62,19 +61,21 @@ public sealed class DraftReminderTests
         draft = new Draft { OwnerEmail = "owner@test.example", SavedAt = clock.GetUtcNow() };
     }
 
+    private static CancellationToken Stop => TestContext.Current.CancellationToken;
+
     [Fact]
     public async Task DRAFT_MAIL_01_RemindsOwnerOnceAfterSevenDays()
     {
         clock.Advance(TimeSpan.FromDays(7) - TimeSpan.FromSeconds(1));
-        await reminder.RemindAsync(draft);
+        await reminder.RemindAsync(draft, Stop);
         Assert.Empty(mailer.ReceivedCalls());
 
         clock.Advance(TimeSpan.FromSeconds(1));
-        await reminder.RemindAsync(draft);
-        await mailer.Received(1).SendAsync("owner@test.example", "Your draft is waiting");
+        await reminder.RemindAsync(draft, Stop);
+        await mailer.Received(1).SendAsync("owner@test.example", "Your draft is waiting", Stop);
 
         clock.Advance(TimeSpan.FromDays(1));
-        await reminder.RemindAsync(draft);
+        await reminder.RemindAsync(draft, Stop);
         Assert.Single(mailer.ReceivedCalls());
     }
 
@@ -82,13 +83,13 @@ public sealed class DraftReminderTests
     public async Task DRAFT_MAIL_02_TriesAgainAfterMailServerFailed()
     {
         clock.Advance(TimeSpan.FromDays(7));
-        mailer.SendAsync("owner@test.example", "Your draft is waiting")
-            .Returns(Task.FromException(new IOException("The mail server is down")), Task.CompletedTask);
+        mailer.SendAsync("owner@test.example", "Your draft is waiting", Stop)
+            .Returns(Task.FromException(new HttpRequestException("The mail server is down")), Task.CompletedTask);
 
-        await Assert.ThrowsAsync<IOException>(() => reminder.RemindAsync(draft));
-        await reminder.RemindAsync(draft);
+        await Assert.ThrowsAsync<HttpRequestException>(() => reminder.RemindAsync(draft, Stop));
+        await reminder.RemindAsync(draft, Stop);
 
-        await mailer.Received(2).SendAsync("owner@test.example", "Your draft is waiting");
+        await mailer.Received(2).SendAsync("owner@test.example", "Your draft is waiting", Stop);
     }
 }
 ```
@@ -112,16 +113,14 @@ If the project uses Moq, keep it. These lines are different:
 ## Run
 
 ```sh
-dotnet test --project tests/Drafts.Tests --filter-class DraftReminderTests
+dotnet test --project tests/Drafts.UnitTests --filter-class "*.DraftReminderTests"
 ```
 
-On VSTest: `dotnet test tests/Drafts.Tests --filter "FullyQualifiedName~DraftReminderTests"`.
-
-Expect two passed tests.
+On VSTest: `dotnet test tests/Drafts.UnitTests --filter "FullyQualifiedName~DraftReminderTests"`.
 
 ## Check that the tests work
 
-Each of these faults made the named test fail, with both libraries:
+Each of these faults made the named test fail:
 
 | Fault | Failing test |
 |---|---|
@@ -131,4 +130,4 @@ Each of these faults made the named test fail, with both libraries:
 | The draft is marked before the email is sent, so a failure means no reminder at all | `DRAFT_MAIL_02` |
 | The email goes to the wrong person | `DRAFT_MAIL_01`, `DRAFT_MAIL_02` |
 
-**Not shown:** that an email really arrives. That needs one test with the real mail service of a test environment.
+**Not shown:** that the job calls this class for every draft, and that one failed email doesn't stop the others. `DRAFT_MAIL_03` in `ReminderRunTests.cs` tests that with a real database. That an email really arrives needs the mail service of a test environment.

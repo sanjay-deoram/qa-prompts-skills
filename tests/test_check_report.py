@@ -131,7 +131,7 @@ class ReportCheck(unittest.TestCase):
         }
         for kind, report in reports.items():
             with self.subTest(kind=kind):
-                self.block("1 skipped or expected to fail, and the manifest allows 0", kind, report)
+                self.block("1 skipped or expected to fail, and the list allows 0", kind, report)
                 self.accept(kind, report, {**ONE, "maxSkipped": 1}, (1, 1))
                 self.block("didn't run: DRAFT_02", kind, report, {"required": ["DRAFT_02"], "maxSkipped": 1})
         known_bug = playwright({"title": "DRAFT_01", "expect": "failed", "attempts": ["failed"]}, "other")
@@ -140,8 +140,8 @@ class ReportCheck(unittest.TestCase):
 
     def test_empty_or_cut_off_reports_block(self):
         for kind, empty in [("junit", junit()), ("trx", trx()), ("playwright", playwright())]:
-            self.block("0 passed, and the manifest expects at least 1", kind, empty)
-        self.block("2 passed, and the manifest expects at least 3", "junit", junit("DRAFT_01", "b"), {**ONE, "minimum": 3})
+            self.block("0 passed, and the list expects at least 1", kind, empty)
+        self.block("2 passed, and the list expects at least 3", "junit", junit("DRAFT_01", "b"), {**ONE, "minimum": 3})
         totals = "the totals don't match"
         self.block(totals, "junit", junit("DRAFT_01", tests=2))
         self.block(totals, "junit", junit("DRAFT_01", skipped=1))
@@ -169,8 +169,8 @@ class ReportCheck(unittest.TestCase):
         self.block("nested results", "trx", trx("T.DRAFT_01", inner="<InnerResults/>"))
         self.block("incomplete", "trx", b'<TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010"/>')
 
-    def test_mistakes_in_the_manifest_block(self):
-        self.block("lists a case twice", "junit", junit("DRAFT_01", "b"), {"required": ["DRAFT_01"] * 2})
+    def test_mistakes_in_the_list_block(self):
+        self.block("has a case twice", "junit", junit("DRAFT_01", "b"), {"required": ["DRAFT_01"] * 2})
         for change in [{"required": []}, {"required": ["draft_01"]}, {"required": ["DRAFT"]},
                        {"required": "DRAFT_01"}, {"minimum": 0}, {"minimum": True}, {"maxSkipped": -1}, {"require": []}]:
             with self.subTest(change=change), self.assertRaises(Blocked):

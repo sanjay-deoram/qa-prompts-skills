@@ -6,6 +6,8 @@ The repository is made up. It has an Angular application, a .NET API and Playwri
 /qa-audit Map the tests in this repository. The journey that matters most is saving a draft.
 ```
 
+Copilot first runs `scan.mjs`. It lists the projects, the tests and the risky files in about a second. Then Copilot opens only the pipelines and the files on the journey.
+
 ## What is tested today
 
 | Tests | Tool | Command | CI job | Required to merge |

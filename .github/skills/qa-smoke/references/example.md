@@ -1,53 +1,83 @@
 # Example: is this deployment worth testing?
 
-You can repeat this in `examples/draft-editor` in this kit's repository.
+Checked with Playwright 1.66. The files are in `examples/drafts/e2e` in this kit's repository.
 
 ```text
-/qa-smoke Choose the tests that must pass after every deployment of the draft editor,
-tag them and run them.
+/qa-smoke Set up the tests that must pass after every deployment of the drafts application.
+Then do a sanity check for the fix of DRAFT_E2E_01.
 ```
 
 ## What has to work
 
-| People must be able to | Test | |
+| People need | Test | |
 |---|---|---|
-| open a draft, change the quantity, save it and find it again later | `DRAFT_E2E_03` in `tests/saving/saves-with-keyboard-only.spec.ts` | Exists. Add the tag. |
+| The new build, with its database | `SMOKE_01` | New. It reads the version and the health check of the API. |
+| To get in | `SMOKE_02` | New. It signs in on the page, so it also needs the page, the API and the connection between them. |
 
-One test is enough for this small application. It goes through the page, the API and the storage, and it creates and removes its own draft. A larger application has three to ten: one for signing in, one for searching, one for paying.
+`tests/smoke.spec.ts`:
 
-**Left out:** the limits, two people who edit the same draft, and the test with a mocked error. They are important, but they don't tell you whether the deployment worked.
+```ts
+import { accounts } from '../accounts.ts';
+import { expect, test } from '../fixtures.ts';
 
-## The change
+// Smoke tests answer one question after a deployment: is it worth testing any further?
+// They change no data, so they may run everywhere.
+test.describe('Smoke', { tag: '@smoke' }, () => {
+  test('SMOKE_01 the right build runs and reaches its database', async ({ request }) => {
+    const version = (await (await request.get('/api/version')).json()) as { build: string };
+    expect(version.build).toBe(process.env.API_BUILD ?? 'local');
+    await expect(await request.get('/health')).toBeOK();
+  });
 
-```diff
--  test('DRAFT_E2E_03 saves with keyboard only', async ({ page }) => {
-+  test('DRAFT_E2E_03 saves with keyboard only', { tag: '@smoke' }, async ({ page }) => {
+  test('SMOKE_02 a person can sign in on the page', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('textbox', { name: 'User name' }).fill(accounts.editor.user);
+    await page.getByRole('textbox', { name: 'Password' }).fill(accounts.editor.password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+
+    await expect(page.getByRole('heading', { name: 'New draft' })).toBeVisible();
+  });
+});
 ```
 
-## Run
+Both only read, so they can run at any time. Two are enough for this small application. A larger one has three to ten, such as finding a product and paying.
 
-Start the application in one terminal with `npm start`. It takes the place of the deployed one. In a second terminal:
+**Left out:** limits, simultaneous saves and errors. They are important, but they were checked before the merge and don't tell you whether the deployment worked.
+
+## The smoke test after a deployment
 
 ```sh
-BASE_URL=http://127.0.0.1:4300 npx playwright test --grep @smoke
+BASE_URL=http://localhost:4200 API_BUILD=2026.12.30.1 npx playwright test --grep @smoke
 ```
-
-In PowerShell, run `$env:BASE_URL = 'http://127.0.0.1:4300'` first.
 
 ```text
-  1 passed (826ms)
+  4 passed (684ms)
 ```
 
-**Go.** People can edit drafts.
+The four are the two tests and the two sign-ins that prepare the other tests. **Go.**
 
 ## Would it notice a bad deployment?
 
 | Try | Result |
 |---|---|
-| Stop the application | **No go:** `connect ECONNREFUSED 127.0.0.1:4300` |
-| Start it with `BUG=flaky`, so that the first save is answered with 503 | **No go:** `Expected: "Saved"`, `element(s) not found`. With a retry it would have been green. |
-| Start it with `BUG=wrong-limit`, so that 100 is refused | Still `1 passed`. That is right: `DRAFT_API_01` checks the limits before the merge. |
+| The old build is still running | **No go,** `SMOKE_01`: `Expected: "2026.12.30.2"`, `Received: "2026.12.30.1"` |
+| The API can't reach its database | **No go,** `SMOKE_01`: `expect(response).toBeOK() failed` for `/health` |
+| The API is down | **No go,** the sign-in: `Expected: 200`, `Received: 502`. The other tests don't run. |
+| The password of the test account has changed | **No go,** the sign-in: `Expected: 200`, `Received: 401` |
+| 100 is refused by mistake | Still green. That is right, because `DRAFT_RULE_01` and `DRAFT_API_01` find this before the merge. |
 
-**Not checked:** whether the new build is really running, because this application doesn't report its version. If yours does, compare it first. The guide of `/qa-ci` has a script for that.
+## The sanity check for one fix
 
-**Next step:** `/qa-ci Run the smoke tests after every deployment to our test environment. Show me the plan first.`
+The fix changed how the page handles a refused save. `DRAFT_E2E_01` covers it:
+
+```sh
+BASE_URL=http://localhost:4200 API_BUILD=2026.12.30.1 npx playwright test --grep "@smoke|DRAFT_E2E_01"
+```
+
+```text
+  5 passed (1.2s)
+```
+
+**Go.** The fix works in this build, and the regression run can start.
+
+**Next step,** in a new chat: `/qa-ci Run the smoke tests after every deployment to our test environment. Show me the plan first.`

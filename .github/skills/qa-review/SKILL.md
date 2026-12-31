@@ -5,25 +5,30 @@ argument-hint: "[tests, files or pull request] [requirement]"
 ---
 # Review tests
 
-Load `qa-rules` and `test-review` first. Read and search only.
+Load `qa-rules` first, unless it is already loaded. Read and search only.
 
 The review is worth more in a new chat, where you don't know the author's arguments. If you wrote the tests in this chat, say so.
 
-## Read for the question
+## Read first
 
-| Question | Reference |
+- `test-review` → `references/test-gap-static.md`: would these tests catch a bug?
+
+## Open only when needed
+
+These chapters are long. Open one only if the user asks that question:
+
+| Question | Chapter |
 |---|---|
-| Are these tests good enough to merge? | `test-review` → `references/grade-tests.md` |
-| Would they catch a bug? | `test-review` → `references/test-gap-static.md` |
+| What is wrong with this whole suite? | `test-review` → `references/test-anti-patterns.md` |
+| Which grade does each test get? | `test-review` → `references/grade-tests.md` |
 | Do the assertions check enough? | `test-review` → `references/assertion-quality.md` |
-| What is wrong with this suite? | `test-review` → `references/test-anti-patterns.md` |
-| Details of the language | `test-review` → `references/lang-typescript.md` or `references/lang-dotnet.md` |
-| Angular tests | `angular-developer` → `references/testing-fundamentals.md` |
-| Playwright tests | `playwright-best-practices` → `core/locators.md`, `core/assertions-waiting.md` and `core/fixtures-hooks.md` |
+| Is this usual in the language? | `test-review` → `references/lang-dotnet.md` or `references/lang-typescript.md` |
+
+If the user wants proof instead of an opinion, suggest `/qa-mutation`. It costs less than a long review and finds more.
 
 ## Steps
 
-1. **Settle the scope:** named tests, files, or a diff. If you have none of these, ask.
+1. **Settle the scope:** named tests, files, or a diff. If you have none of these, ask. For a large diff, start with `git diff --stat` and review the riskiest files first.
 2. **Read the requirement first,** then the application code, then the test. Starting with the test makes its version of the truth look right.
 3. **For each important test, describe one broken version of the application that would still pass.** That is a gap. If you can't find one, name the assertion that rules it out.
 4. **Look for what is missing:** edge cases, errors, and a mock that answers in a way the real service never does. `/qa-mock` compares mocks with the real API.

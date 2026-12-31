@@ -1,0 +1,19 @@
+{
+  "name": "drafts-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "smoke": "playwright test --grep @smoke",
+    "lint": "eslint . && tsc"
+  },
+  "engines": { "node": ">=24" },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.0.0",
+    "eslint-plugin-playwright": "^2.12.3",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.0.0"
+  }
+}

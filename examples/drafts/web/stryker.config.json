@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "command",
+  "commandRunner": { "command": "npx ng test --watch=false" },
+  "mutate": ["src/app/**/*.ts", "!src/**/*.spec.ts", "!src/app/app.config.ts"],
+  "ignorers": ["angular"],
+  "reporters": ["json"]
+}

@@ -5,7 +5,20 @@ argument-hint: "[endpoint or journey] [number of users] [response time that is s
 ---
 # Load tests
 
-Load `qa-rules` and `k6` first. `k6` is the skill of Grafana, the makers of the tool. Follow it for writing and checking the script.
+Load `qa-rules` first, unless it is already loaded.
+
+## Read first
+
+- An existing script in `k6/scripts/`. If there is none: [the example](references/example.md). It covers the usual case, many people who use an HTTP API.
+
+## Open only when needed
+
+| Topic | Chapter by Grafana, the makers of k6 |
+|---|---|
+| Stress, spike, soak or breakpoint | `k6` → `examples/executors.js` |
+| Files, sign-in or other kinds of requests | `k6` → `examples/http.js` |
+| A real browser under load | `k6` → `browser-best-practices.md` |
+| Anything else, or a script that doesn't work | `k6` → `SKILL.md`. It is long. |
 
 **Get the owner's agreement before you run anything with more than one user** on a machine that isn't your own. Too much load can stop an application for everyone.
 
@@ -25,7 +38,7 @@ Load `qa-rules` and `k6` first. `k6` is the skill of Grafana, the makers of the 
 
    Grafana's [guide to test types](https://grafana.com/docs/k6/latest/testing-guides/test-types/) shows the shape of each one. For most teams, average load is the first to automate.
 3. **Get permission.** The address must be under "Allowed test targets", and its owner has to agree to the time, the highest load and who can stop the run. Never production. Ask what the journey sets off: emails, payments and other companies' services must go nowhere or be replaced.
-4. **Write the script** from the matching example in `k6` → `examples/http.js` or `examples/executors.js`. Save it in `k6/scripts/`.
+4. **Write the script** from the example, and save it in `k6/scripts/`.
    - Turn the goal into `thresholds`, so that a slow application fails the run.
    - Give each request a name with `tags: { name: 'SaveDraft' }` and set a goal for it. An average of everything hides the slow one.
    - `check()` every answer. An error page can be very fast.
@@ -55,8 +68,6 @@ For how fast one page loads for one user, use `playwright-best-practices` → `t
 2. A table: goal, result, met or not
 3. What limits the result: the computer, the amount of data, what was replaced
 4. The next step. For a missed goal, write a report for the developers with the time, the load and the slow request. Don't guess the cause.
-
-See [a fault that only a load test finds](references/example.md).
 
 ## Example
 

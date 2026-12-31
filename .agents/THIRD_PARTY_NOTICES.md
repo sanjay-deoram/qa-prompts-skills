@@ -1,6 +1,6 @@
 # Third-party notices
 
-The folders in `.agents/skills` are unmodified copies of skills from the projects below. [`providers.json`](providers.json) records the exact source and version of each one.
+The folders in `.agents/providers` are unmodified copies of skills from the projects below. [`providers.json`](providers.json) records the exact source and version of each one.
 
 ## Playwright, by Microsoft
 
@@ -352,6 +352,44 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Testcontainers skill, by Testcontainers
+
+- Skills: `testcontainers-dotnet`
+- Source: https://github.com/testcontainers/claude-skills
+- Licence: MIT
+
+```text
+MIT License
+
+Copyright (c) 2025 Testcontainers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Stryker.NET skill, by the Stryker Mutator team
+
+- Skills: `run-stryker`
+- Source: https://github.com/stryker-mutator/stryker-net
+- Licence: Apache-2.0
+
+The text of the licence is the same as in the section about Playwright. The repository has no NOTICE file, and its licence file names no copyright holder.
 
 ## TDD skill, by Matt Pocock
 

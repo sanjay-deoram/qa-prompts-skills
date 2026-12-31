@@ -1,168 +1,172 @@
-# Example: a form and a guarded route in Angular
+# Example: a form, a role and a guarded route in Angular
 
-Checked on Angular 22.3 with Vitest 5.1, and on Angular 21.2 with Vitest 4.1. Both projects are zoneless and use `ng test`.
-
-## A form
-
-The requirement: a quantity outside 1 to 100 shows a message when the user leaves the field. Correcting it removes the message and lets the user save.
+Checked on Angular 22.3 with Vitest 5.1. The files are in `examples/drafts/web` in this kit's repository.
 
 ```text
-/qa-component Test the quantity form. An invalid quantity shows a message
+/qa-component Test web/src/app/drafts/draft-page.ts. An invalid quantity shows a message
 when the user leaves the field, and correcting it lets them save.
+A reader sees the quantity but no way to change it.
 ```
 
-`quantity-form.ts` is the code under test:
+The template, `src/app/drafts/draft-page.html`:
 
-```ts
-import { Component } from '@angular/core';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-
-@Component({
-  selector: 'app-quantity-form',
-  imports: [ReactiveFormsModule],
-  template: `
+```html
+<h1>{{ id() ? 'Draft' : 'New draft' }}</h1>
+@if (canEdit()) {
+  <form (submit)="$event.preventDefault(); save()">
     <label for="quantity">Quantity</label>
-    <input id="quantity" type="number" [formControl]="quantity" />
-    @if (quantity.touched && quantity.invalid) {
-      <p role="alert">Enter a quantity from 1 to 100</p>
-    }
-    <button type="button" [disabled]="quantity.invalid">Save</button>
-  `,
-})
-export class QuantityForm {
-  protected readonly quantity = new FormControl(10, [
-    Validators.required,
-    Validators.min(1),
-    Validators.max(100),
-  ]);
+    <input id="quantity" type="number" [formControl]="quantity" aria-describedby="quantity-help" />
+    <p id="quantity-help">
+      @if (quantity.touched && quantity.invalid) {
+        <span role="alert">Enter a quantity from 1 to 100</span>
+      }
+    </p>
+    <button [disabled]="quantity.invalid || saving()">Save</button>
+  </form>
+} @else if (draft(); as draft) {
+  <p>Quantity: {{ draft.quantity }}</p>
+}
+<p role="status">{{ message() }}</p>
+@if (error(); as error) {
+  <p role="alert">{{ error }}</p>
 }
 ```
 
-`quantity-form.spec.ts`:
+## The helpers
+
+`src/testing/page.ts` comes from `/qa-bootstrap web`. Its `pageOf(fixture)` uses a component the way a person does: `type('Quantity', '0')`, `click('Save')`, `alerts()`, `status()`, `field()`, `button()`, `text()`. After every action it waits until Angular is done.
+
+This page needs an address, a guard and a signed-in user. So the project has a second helper, `src/testing/open-page.ts`. It opens any address of the application with everything real except the server:
 
 ```ts
-import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
-import { QuantityForm } from './quantity-form';
-
-describe('QuantityForm', () => {
-  it('DRAFT_UI_03 explains an invalid quantity and recovers when it is corrected', async () => {
-    const fixture = TestBed.createComponent(QuantityForm);
-    await fixture.whenStable();
-    const page: HTMLElement = fixture.nativeElement;
-    const input = page.querySelector('input')!;
-    const save = page.querySelector('button')!;
-    const alert = () => page.querySelector('[role=alert]')?.textContent ?? '';
-
-    async function type(value: string) {
-      input.value = value;
-      input.dispatchEvent(new Event('input'));
-      input.dispatchEvent(new Event('blur'));
-      await fixture.whenStable();
-    }
-
-    expect(alert()).toBe('');
-    expect(save.disabled).toBe(false);
-
-    await type('0');
-    expect(alert()).toBe('Enter a quantity from 1 to 100');
-    expect(save.disabled).toBe(true);
-
-    await type('1');
-    expect(alert()).toBe('');
-    expect(save.disabled).toBe(false);
-  });
-});
-```
-
-The test checks the state before, after the mistake and after the correction. Without the first check, a message that is always visible would pass.
-
-## A guarded route
-
-The requirement: a read-only user who opens the edit address lands on the draft page.
-
-`draft.routes.ts` is the code under test:
-
-```ts
-import { Component, inject, Injectable, input } from '@angular/core';
-import { CanActivateFn, Router, Routes } from '@angular/router';
-
-@Injectable({ providedIn: 'root' })
-export class Session {
-  canEdit() {
-    return true;
-  }
-}
-
-const editorsOnly: CanActivateFn = route =>
-  inject(Session).canEdit() || inject(Router).createUrlTree(['/drafts', route.params['id']]);
-
-@Component({ selector: 'app-draft-page', template: `<h1>Draft {{ id() }}</h1>` })
-class DraftPage {
-  readonly id = input.required<string>();
-}
-
-@Component({ selector: 'app-draft-edit-page', template: `<h1>Edit draft {{ id() }}</h1>` })
-class DraftEditPage {
-  readonly id = input.required<string>();
-}
-
-export const draftRoutes: Routes = [
-  { path: 'drafts/:id', component: DraftPage },
-  { path: 'drafts/:id/edit', component: DraftEditPage, canActivate: [editorsOnly] },
-];
-```
-
-`draft.routes.spec.ts`:
-
-```ts
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { describe, expect, it } from 'vitest';
-import { draftRoutes, Session } from './draft.routes';
+import { onTestFinished, vi } from 'vitest';
+import { routes } from '../app/app.routes';
+import { pageOf } from './page';
 
-describe('Draft edit route', () => {
-  async function openEditorAs(user: { canEdit: boolean }) {
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter(draftRoutes, withComponentInputBinding()),
-        { provide: Session, useValue: { canEdit: () => user.canEdit } },
-      ],
-    });
-    const harness = await RouterTestingHarness.create('/drafts/d1/edit');
-    return { url: TestBed.inject(Router).url, page: harness.routeNativeElement?.textContent };
-  }
-
-  it('DRAFT_UI_04 sends a read-only user to the draft page', async () => {
-    expect(await openEditorAs({ canEdit: false })).toEqual({ url: '/drafts/d1', page: 'Draft d1' });
+/**
+ * Opens an address of the application with its real routes, guards, services and components.
+ * Only the server is replaced: it knows this user, and the test answers every other request.
+ */
+export async function openPage(address: string, user: { role: 'editor' | 'reader' } | null) {
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter(routes, withComponentInputBinding()),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+    ],
   });
+  const server = TestBed.inject(HttpTestingController);
+  // A request that the test didn't expect is a fault. Angular runs the test files of a project together,
+  // so an afterEach() in this shared file would work for the first of them only.
+  onTestFinished(() => server.verify());
+  const app = await RouterTestingHarness.create();
 
-  it('DRAFT_UI_05 lets an editor open the editor', async () => {
-    expect(await openEditorAs({ canEdit: true })).toEqual({
-      url: '/drafts/d1/edit',
-      page: 'Edit draft d1',
-    });
-  });
-});
+  // The page opens only after the guard has its answer, so waiting for a stable page here would never end.
+  const opened = app.navigateByUrl(address);
+  const session = await vi.waitFor(() => server.expectOne({ method: 'GET', url: '/api/session' }));
+  if (user) session.flush({ user: 'made-up', role: user.role });
+  else session.flush(null, { status: 401, statusText: 'Unauthorized' });
+  await opened;
+
+  const page = pageOf(app.fixture);
+  await page.settle();
+  return { ...page, server, address: () => TestBed.inject(Router).url };
+}
 ```
 
-The second test matters as much as the first. A guard that sends everyone away would pass a test for the read-only user alone.
+## The form and the role
+
+`src/app/drafts/draft-page.spec.ts` starts like this:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { openPage } from '../../testing/open-page';
+
+const save = { method: 'PUT', url: '/api/drafts/d1' };
+
+async function openDraft(role: 'editor' | 'reader') {
+  const page = await openPage('/drafts/d1', { role });
+  page.server.expectOne('/api/drafts/d1').flush({ id: 'd1', quantity: 10, version: 7 });
+  await page.settle();
+  return page;
+}
+```
+
+Two of its tests:
+
+```ts
+  it('DRAFT_UI_03 explains an invalid quantity and recovers when it is corrected', async () => {
+    const page = await openDraft('editor');
+    expect(page.field('Quantity')?.value).toBe('10');
+    expect(page.alerts()).toEqual([]);
+
+    await page.type('Quantity', '0');
+    expect(page.alerts()).toEqual(['Enter a quantity from 1 to 100']);
+    expect(page.button('Save')?.disabled).toBe(true);
+
+    await page.type('Quantity', '1');
+    expect(page.alerts()).toEqual([]);
+    expect(page.button('Save')?.disabled).toBe(false);
+  });
+
+  it('DRAFT_UI_04 shows a reader the quantity without a way to change it', async () => {
+    const page = await openDraft('reader');
+
+    expect(page.text()).toContain('Quantity: 10');
+    expect(page.field('Quantity')).toBeNull();
+    expect(page.button('Save')).toBeNull();
+  });
+```
+
+The first test checks the page before, after the mistake and after the correction. Without the first check, a message that is always visible would pass.
+
+## The guarded route
+
+`src/app/session/signed-in.spec.ts` covers the way to the sign-in page and back:
+
+```ts
+  it('DRAFT_UI_07 asks for a sign-in and then opens the page that the user wanted', async () => {
+    const page = await openPage('/drafts/d1', null);
+    expect(page.address()).toBe('/sign-in?next=%2Fdrafts%2Fd1');
+
+    await page.type('User name', 'made-up');
+    await page.type('Password', 'made-up-password');
+    await page.click('Sign in');
+    const signIn = page.server.expectOne({ method: 'POST', url: '/api/session' });
+    expect(signIn.request.body).toEqual({ user: 'made-up', password: 'made-up-password' });
+    signIn.flush({ user: 'made-up', role: 'editor' });
+    await page.settle();
+
+    page.server.expectOne('/api/drafts/d1').flush({ id: 'd1', quantity: 10, version: 7 });
+    await page.settle();
+    expect(page.address()).toBe('/drafts/d1');
+    expect(page.heading()).toBe('Draft');
+  });
+```
 
 ## Run
 
 ```sh
-npx ng test --watch=false --include="**/quantity-form.spec.ts" --include="**/draft.routes.spec.ts"
+npx ng test --watch=false --include="**/draft-page.spec.ts"
 ```
 
-Expect three passed tests. For Karma, Jest or Nx, use the project's own command.
+For Karma, Jest or Nx, use the project's own command.
 
 ## Check that the tests work
 
 Each of these faults made the named test fail:
 
-| Fault | Failing test |
+| Fault | Failing test and message |
 |---|---|
-| `Validators.min(1)` removed | `DRAFT_UI_03` |
-| The guard lets everyone in | `DRAFT_UI_04` |
-| The guard sends everyone away | `DRAFT_UI_05` |
+| `Validators.min(1)` removed | `DRAFT_UI_03`: `expected [] to deeply equal [ 'Enter a quantity from 1 to 100' ]` |
+| The message stays after the correction | `DRAFT_UI_03`: `expected [ 'Enter a quantity from 1 to 100' ] to deeply equal []` |
+| Everybody may edit | `DRAFT_UI_04`: `expected 'DraftQuantitySave' to contain 'Quantity: 10'` |
+| The guard lets everyone in | `DRAFT_UI_07`: `expected '/drafts/d1' to be '/sign-in?next=%2Fdrafts%2Fd1'` |
+| After the sign-in, the page opens the start page instead of the wanted one | `DRAFT_UI_07`: `Expected one matching request for criteria "Match URL: /api/drafts/d1", found none.` |
+
+**Not shown:** that the server refuses a save by a reader. `/qa-api` has to test that, because a page can't protect anything.

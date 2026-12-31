@@ -1,27 +1,44 @@
 ---
 name: qa-api
-description: "Write, fix or run API and integration tests with Playwright or in C#: responses, validation, permissions, error answers, what is stored in the database, and outdated or simultaneous updates. Use when a test should send real HTTP requests to a running API without opening a browser."
-argument-hint: "[endpoint] [who calls it] [expected response and stored result]"
+description: "Write, fix or run integration and API tests, in C# with a real database or with Playwright: responses, validation, permissions, error answers, what is stored, outdated and simultaneous saves, background jobs. Use when a test should send real HTTP requests to an API or run code against the database, without opening a browser."
+argument-hint: "[endpoint or job] [who calls it] [expected response and stored result]"
 ---
 # Test an API
 
-Load `qa-rules` first. Then follow the provider for the way you test:
+Load `qa-rules` first, unless it is already loaded.
 
-| Way | Use it when | Follow |
-|---|---|---|
-| Playwright's `request`, in TypeScript | the project has Playwright, or no API tests yet | `playwright-best-practices` → `testing-patterns/api-testing.md` or `testing-patterns/graphql-testing.md`, and Playwright's [API testing guide](https://playwright.dev/docs/api-testing) |
-| C# with xUnit | the project tests its ASP.NET Core API in C#, or a test has to replace the sign-in or a service | `test-authoring` → `references/web-and-ui-harnesses.md`, with `csharp-xunit` for common patterns and `dotnet-test-runner` → `references/run-tests.md` for the command |
+## Choose the way
 
-If the project already has API tests, keep its way.
+| Way | Use it for |
+|---|---|
+| **C# with `WebApplicationFactory`.** The API runs inside the test, with a real database. | Almost everything. The test can replace the sign-in and outside services, and nothing has to be deployed. |
+| **Playwright's `request`** in TypeScript | An API that can't start in memory, such as .NET Framework, and checks of a deployed environment |
+
+If the project already has API tests, keep its way. No test project yet? `/qa-bootstrap integration` creates one.
+
+## Read first
+
+- One existing API test of the project and its fixture. If there is none: the example in [C#](references/example.md) or with [Playwright](references/example-playwright.md)
+- C#: `test-authoring` → `references/web-and-ui-harnesses.md`. If its fixture and the project's differ, use the project's.
+
+## Open only when needed
+
+| You need | Chapter |
+|---|---|
+| A queue, a cache or another database in a container | Search `testcontainers-dotnet` → `SKILL.md` for its name. The file is long. |
+| Playwright: files, schemas, tests with several steps | Search `playwright-best-practices` → `testing-patterns/api-testing.md`. The file is long. |
+| GraphQL | `playwright-best-practices` → `testing-patterns/graphql-testing.md` |
+| A filter for a few .NET tests | `dotnet-test-runner` → `references/filter-syntax.md` |
 
 ## Steps
 
 1. **Find out what was agreed:** the ticket, the OpenAPI file or the owner's decision. An OpenAPI file generated from code shows what the code does, which may not be what was agreed.
-2. **Give each test its own data.** Create it through the API in a fixture and remove it afterwards.
+2. **Give each test its own data** with a new ID. Put it into the database in C#, or create it through the API in a Playwright fixture that also removes it.
 3. **Send a real request.** Check the status first, then the fields that clients depend on.
-4. **Read the data again** to check what was stored. The response alone doesn't prove it.
+4. **Read the data again** to check what was stored. In C#, use a new `DbContext` or connection, as `WithDatabaseAsync` does. The response alone doesn't prove it.
 5. **Pair every refusal with something allowed,** such as the same user reading the same record. Otherwise a broken sign-in looks like a working permission check.
-6. **Run the new test, then the suite.** Check that the names and counts are the ones you expect.
+6. **Put similar cases into one table,** `[Theory]` or a loop: every limit, every role.
+7. **Run the new tests,** see one fail, then run the suite once.
 
 ## Cases to consider
 
@@ -32,30 +49,29 @@ If the project already has API tests, keep its way.
 | Not signed in, or signed in without permission | 401 or 403, and nothing stored |
 | Somebody else's record | 403 or 404, as agreed, and no data in the answer |
 | A save based on an old version | 409, and the newer data is still stored |
+| Ten saves of the same version at the same moment, with `Task.WhenAll` | Exactly one is accepted. This needs the real database engine. |
 | The same request twice | One result, if the API promises that |
-| A service behind the API is slow or down | An error that the client can handle, and nothing half stored. In C#, `ConfigureTestServices` can replace that service. |
+| A service behind the API is slow or down | An error that the client can handle, and nothing half stored |
+| A background job | Call the class that does the work, not the timer. One failed item doesn't stop the others. |
 
-## C# tests that start the application
+## Start the API in a C# test
 
-- **First read `Program.cs` and the settings files.** List everything that startup and background services connect to: databases, queues, email, identity and other APIs. Replace or redirect each one before the host starts. An environment name such as `Testing` isolates nothing by itself. If you can't tell where the application would connect, stop and ask.
-- **Reuse the project's test host.** If there is none, build one on `WebApplicationFactory<Program>`, as in Microsoft's [integration testing guide](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests).
-- **Keep the API real:** routing, validation, permissions, JSON and error handling. Replace the sign-in and outside services with `ConfigureTestServices`.
-- **Use the same database engine as production,** in a container or another throwaway instance. Microsoft advises against the EF Core in-memory provider for testing, because it doesn't behave like a real database.
-- **Read what was stored through a new `DbContext`** or connection.
+`ApiFixture` from `/qa-bootstrap` already does this. Check it when you change the start, or when the project has its own:
+
+- **Read `Program.cs` and the settings files,** and list everything that the start and the background jobs connect to: databases, queues, email, identity, other APIs. Replace each one before the host starts. An environment name such as `Testing` isolates nothing by itself. If you can't tell where the application would connect, stop and ask.
+- **Hand over the test database twice,** with `UseSetting` and `ConfigureAppConfiguration`, as in the [example](references/example.md#how-the-api-starts). With `UseSetting` alone, older applications with `Host.CreateDefaultBuilder` keep the real database from `appsettings.json`.
+- **Keep the API real:** routing, validation, permissions, JSON, migrations and error handling. Replace only the sign-in and outside services, with `ConfigureTestServices`. If every request gets 401, a permission rule asks for the real sign-in by name. `TakeOver` in the example solves it.
+- **Use the same database engine as production,** in a container or another throwaway instance.
+- **Turn background jobs off** in the fixture. They would change data while another test runs.
+- **Start once for all classes.** A class that needs a database for itself gets its own fixture.
 
 ## Watch for
 
-- A server can answer 409 and still store the change. Only a fresh read catches that.
-- Playwright's `request` doesn't fail on a 4xx or 5xx answer. Check the status yourself.
-- The `request` fixture has its own cookies. `page.request` shares those of the page.
-- If a browser test mocks this endpoint, compare the mock with the real answer: status, field names and error body. `/qa-mock` has the steps.
-- One save after another shows that old data is refused. It doesn't show what happens when two saves overlap. For that, both requests must reach the same point before either finishes. If the application offers no way to do that, report the gap instead of adding a sleep.
-- **VSTest passes an empty run.** If a filter matches nothing, `dotnet test` exits with 0. Add `-- RunConfiguration.TreatNoTestsAsError=true`. The newer Microsoft.Testing.Platform fails with exit code 8.
-- **xUnit v3 4.x on the .NET 10 SDK or later** needs `"test": { "runner": "Microsoft.Testing.Platform" }` in `global.json`. The setting affects every test project in the repository, so ask before you add it.
-- `csharp-xunit` lists xUnit v2 packages and suggests a fluent assertion library. Don't add one without approval. FluentAssertions 8 and later needs a paid licence for commercial use.
-
-See [limits and an outdated save with Playwright](references/example.md), and [the same save and a permission in C#](references/example-csharp.md).
+- **A server can answer 409 and still store the change.** Only a fresh read catches that.
+- If a browser or component test mocks this endpoint, compare the mock with the real answer: status, field names and error body. `/qa-mock` has the steps.
+- The setting `Logging:LogLevel:Default` = `Warning` keeps a failed run short. With EF Core's default, one failure prints every query.
+- Playwright's `request` doesn't fail on a 4xx or 5xx answer. Check the status yourself. It has its own cookies. `page.request` shares those of the page.
 
 ## Example
 
-`/qa-api Test saving a draft. Only 1 to 100 is allowed. A save based on an old version must return 409 and must not change the stored draft.`
+`/qa-api Test PUT /api/drafts/{id}. Only 1 to 100 is allowed, and only editors can save. A save based on an old version returns 409 and changes nothing. Of ten saves at the same moment, exactly one is accepted.`
